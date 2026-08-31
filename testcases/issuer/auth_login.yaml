@@ -1,0 +1,162 @@
+name: "发行人端登录认证模块"
+description: "链金坊SaaS发行人端登录认证接口测试"
+tags:
+  - issuer
+  - auth
+  - smoke
+base_url: "https://test-rwa-saas-issuer.sq.shuqinkeji.cn"
+variables:
+  phone: "13216157536"
+  password: "99BGpzvLv1cN0+IdW4nnTA=="
+
+steps:
+  - id: get_captcha
+    name: "步骤1 - 获取验证码图片"
+    request:
+      method: GET
+      url: "/api/tenant/verifyCode/getCaptcha"
+      headers:
+        User-Agent: "SmartAPI-Test/0.1"
+    extract:
+      - name: captcha_base64
+        type: jsonpath
+        expression: "$.data.img"
+      - name: captcha_uuid
+        type: jsonpath
+        expression: "$.data.uuid"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+
+  - id: login_by_password
+    name: "步骤2 - 手机号密码登录"
+    depends_on:
+      - get_captcha
+    retry: 12
+    retry_interval: 0.3
+    setup_script: |
+      from common.captcha_utils import ocr_captcha_from_step
+      ocr_captcha_from_step(
+          variables,
+          candidates_per_image=1,
+          base_url="https://test-rwa-saas-issuer.sq.shuqinkeji.cn",
+          client=client,
+          captcha_api_path="/api/tenant/verifyCode/getCaptcha",
+      )
+    request:
+      method: POST
+      url: "/api/tenant/auth/loginByPhoneAndPassword"
+      headers:
+        Content-Type: "application/json"
+      body:
+        phone: "${phone}"
+        password: "${password}"
+        code: "${captcha_result}"
+        uuid: "${captcha_uuid}"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.data.token"
+        operator: is_not_null
+      - target: body
+        expression: "$.data.expireTime"
+        operator: gt
+        expected: 0
+    extract:
+      - name: token
+        type: jsonpath
+        expression: "$.data.token"
+
+  - id: get_user_info
+    name: "步骤3 - 获取用户信息"
+    depends_on:
+      - login_by_password
+    request:
+      method: GET
+      url: "/api/tenant/auth/getInfo"
+      headers:
+        Authorization: "Bearer ${token}"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.data.user.phone"
+        operator: eq
+        expected: "${phone}"
+
+  - id: get_routers
+    name: "步骤4 - 获取路由信息"
+    depends_on:
+      - login_by_password
+    request:
+      method: GET
+      url: "/api/tenant/auth/getRouters"
+      headers:
+        Authorization: "Bearer ${token}"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.data"
+        operator: is_not_null
+
+  - id: refresh_token
+    name: "步骤5 - 刷新token"
+    depends_on:
+      - login_by_password
+    request:
+      method: POST
+      url: "/api/tenant/auth/refresh"
+      headers:
+        Authorization: "Bearer ${token}"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+
+  - id: logout
+    name: "步骤6 - 退出登录"
+    depends_on:
+      - login_by_password
+    request:
+      method: POST
+      url: "/api/tenant/auth/logout"
+      headers:
+        Authorization: "Bearer ${token}"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.msg"
+        operator: eq
+        expected: "退出成功"

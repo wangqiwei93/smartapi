@@ -9,6 +9,7 @@ import yaml
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from smartapi.web import db
 from smartapi.web.state import app_state
 
 router = APIRouter()
@@ -26,7 +27,29 @@ class MockRouteCreate(BaseModel):
 
 @router.get("/configs")
 async def list_mock_configs():
-    """列出 Mock 配置文件"""
+    """列出 Mock 配置文件（优先数据库，合并文件兜底）"""
+    configs = db.list_mock_configs()
+    if configs is not None:
+        # 补充：文件存在但数据库没有的配置（兼容手动添加的 YAML）
+        mock_dir = app_state.mock_dir
+        if mock_dir.exists():
+            seen = {c["file"] for c in configs}
+            for f in sorted(mock_dir.glob("*.yaml")) + sorted(mock_dir.glob("*.yml")):
+                if f.name in seen:
+                    continue
+                try:
+                    data = yaml.safe_load(f.read_text(encoding="utf-8"))
+                    routes = data.get("routes", data.get("mocks", []))
+                    configs.append({
+                        "file": f.name,
+                        "routes_count": len(routes),
+                    })
+                except Exception:
+                    continue
+        configs.sort(key=lambda c: c["file"])
+        return {"total": len(configs), "configs": configs}
+
+    # 回退：仅文件扫描
     mock_dir = app_state.mock_dir
     if not mock_dir.exists():
         return {"total": 0, "configs": []}
@@ -48,7 +71,22 @@ async def list_mock_configs():
 
 @router.get("/configs/{file_name}")
 async def get_mock_config(file_name: str):
-    """获取 Mock 配置详情"""
+    """获取 Mock 配置详情（优先数据库，失败/无数据回退文件）"""
+    routes = db.list_mock_routes(config_file=file_name)
+    if routes:
+        content = ""
+        mock_file = app_state.mock_dir / file_name
+        if mock_file.exists():
+            try:
+                content = mock_file.read_text(encoding="utf-8")
+            except OSError:
+                pass
+        return {
+            "file": file_name,
+            "content": content,
+            "routes": routes,
+        }
+
     mock_file = app_state.mock_dir / file_name
     if not mock_file.exists():
         raise HTTPException(404, f"Mock 配置不存在: {file_name}")
@@ -66,7 +104,7 @@ async def get_mock_config(file_name: str):
 
 @router.post("/configs/{file_name}/routes")
 async def add_mock_route(file_name: str, route: MockRouteCreate):
-    """向 Mock 配置添加路由"""
+    """向 Mock 配置添加路由（数据库 + YAML 文件双写）"""
     mock_file = app_state.mock_dir / file_name
     if not mock_file.exists():
         # 创建新文件
@@ -88,6 +126,9 @@ async def add_mock_route(file_name: str, route: MockRouteCreate):
 
     app_state.mock_dir.mkdir(parents=True, exist_ok=True)
     mock_file.write_text(yaml.dump(data, allow_unicode=True, default_flow_style=False), encoding="utf-8")
+
+    # 同步数据库
+    db.replace_mock_routes(file_name, routes)
 
     return {"message": "路由添加成功", "routes_count": len(routes)}
 

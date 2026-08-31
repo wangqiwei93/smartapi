@@ -1,0 +1,129 @@
+name: "发行人端银行账户管理模块"
+description: "链金坊SaaS发行人端银行账户管理接口测试"
+tags:
+  - issuer
+  - bank
+  - account
+variables:
+  phone: "${phone}"
+
+steps:
+  - id: get_captcha
+    name: "步骤1 - 获取验证码图片"
+    request:
+      method: GET
+      url: "/api/tenant/verifyCode/getCaptcha"
+      headers:
+        User-Agent: "SmartAPI-Test/0.1"
+    extract:
+      - name: captcha_base64
+        type: jsonpath
+        expression: "$.data.img"
+      - name: captcha_uuid
+        type: jsonpath
+        expression: "$.data.uuid"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+
+  - id: login_by_password
+    name: "步骤2 - 手机号密码登录"
+    depends_on:
+      - get_captcha
+    retry: 12
+    retry_interval: 0.3
+    setup_script: |
+      from common.captcha_utils import ocr_captcha_from_step
+      ocr_captcha_from_step(
+          variables,
+          candidates_per_image=1,
+          base_url="https://test-rwa-saas-issuer.sq.shuqinkeji.cn",
+          client=client,
+          captcha_api_path="/api/tenant/verifyCode/getCaptcha",
+      )
+    request:
+      method: POST
+      url: "/api/tenant/auth/loginByPhoneAndPassword"
+      headers:
+        Content-Type: "application/json"
+      body:
+        phone: "${phone}"
+        password: "${password}"
+        code: "${captcha_result}"
+        uuid: "${captcha_uuid}"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.data.token"
+        operator: is_not_null
+      - target: body
+        expression: "$.data.expireTime"
+        operator: gt
+        expected: 0
+    extract:
+      - name: token
+        type: jsonpath
+        expression: "$.data.token"
+
+  - id: bank_card_list
+    name: "步骤3 - 银行账户列表"
+    depends_on:
+      - login_by_password
+    request:
+      method: POST
+      url: "/api/tenant/bank/card/page"
+      headers:
+        Authorization: "Bearer ${token}"
+        Content-Type: "application/json"
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.data.total"
+        operator: gte
+        expected: 0
+    extract:
+      - name: card_id
+        type: jsonpath
+        expression: "$.data.list[0].id"
+
+  - id: send_bind_code
+    name: "步骤4 - 获取绑卡验证码"
+    depends_on:
+      - login_by_password
+    request:
+      method: POST
+      url: "/api/tenant/bank/card/sendCode"
+      headers:
+        Authorization: "Bearer ${token}"
+        Content-Type: "application/json"
+      body:
+        phone: "${phone}"
+        cardNo: "6222021234567890123"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200

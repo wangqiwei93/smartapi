@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+import sys
 from typing import Any
 
 import pytest
@@ -14,6 +16,115 @@ from smartapi.core.executor import TestExecutor
 from smartapi.core.models import TestCaseConfig, TestSuiteConfig
 from smartapi.core.parser import TestCaseParser
 from smartapi.core.variables import VariableManager
+
+
+def _safe_log_sink(message) -> None:
+    """Write Loguru records without breaking pytest capture on Windows."""
+    stream = getattr(sys, "stderr", None)
+    if stream is None or getattr(stream, "closed", False):
+        return
+    try:
+        stream.write(str(message))
+        stream.flush()
+    except OSError:
+        return
+
+
+def _configure_loguru_for_pytest() -> None:
+    level = os.getenv("SMARTAPI_LOG_LEVEL", "WARNING").upper()
+    logger.remove()
+    logger.add(
+        _safe_log_sink,
+        level=level,
+        colorize=False,
+        backtrace=False,
+        diagnose=False,
+        catch=True,
+    )
+
+
+# --- Optional Allure integration -----------------------------------------
+try:
+    import allure  # type: ignore[import-untyped]
+    _ALLURE_AVAILABLE = True
+except ImportError:
+    _ALLURE_AVAILABLE = False
+    allure = None  # type: ignore[assignment]
+
+
+def _write_allure_report(test_case: TestCaseConfig, result) -> None:
+    """Write step-level assertion & request/response details into Allure.
+
+    Called after *every* test run so the Allure report contains rich
+    information regardless of pass / fail status.
+    """
+    if not _ALLURE_AVAILABLE:
+        return
+
+    # --- Per-step details ------------------------------------------------
+    for sr in result.step_results:
+        step_name = getattr(sr, "step_name", "unknown")
+        with allure.step(f"{step_name} [{sr.request_method or '?'} {sr.status_code or '?'}]"):
+            # Request info
+            req_info = {
+                "method": sr.request_method,
+                "url": sr.request_url,
+                "headers": sr.request_headers,
+                "body": sr.request_body,
+            }
+            allure.attach(
+                json.dumps(req_info, indent=2, ensure_ascii=False, default=str),
+                name=f"请求: {sr.request_method} {sr.request_url}",
+                attachment_type=allure.attachment_type.JSON,
+            )
+
+            # Response info
+            resp_info = {
+                "status_code": sr.status_code,
+                "elapsed_ms": sr.response_time,
+                "headers": sr.response_headers,
+                "body": sr.response_body,
+            }
+            allure.attach(
+                json.dumps(resp_info, indent=2, ensure_ascii=False, default=str),
+                name=f"响应: {sr.status_code} ({sr.response_time}ms)",
+                attachment_type=allure.attachment_type.JSON,
+            )
+
+            # Extract info
+            if sr.extracts:
+                allure.attach(
+                    json.dumps(sr.extracts, indent=2, ensure_ascii=False, default=str),
+                    name="提取变量",
+                    attachment_type=allure.attachment_type.JSON,
+                )
+
+            # Assertion results
+            if sr.assert_results:
+                for ar in sr.assert_results:
+                    icon = "✓" if ar.passed else "✗"
+                    msg = ar.message or f"{ar.target}[{ar.expression}] {ar.operator} {ar.expected}"
+                    if not ar.passed and ar.actual is not None:
+                        msg += f"  (实际值: {ar.actual})"
+                    with allure.step(f"{icon} {msg}"):
+                        if not ar.passed:
+                            allure.attach(
+                                json.dumps({
+                                    "target": ar.target,
+                                    "expression": ar.expression,
+                                    "operator": ar.operator,
+                                    "expected": ar.expected,
+                                    "actual": ar.actual,
+                                    "passed": ar.passed,
+                                    "level": ar.level,
+                                }, indent=2, ensure_ascii=False, default=str),
+                                name=f"断言失败详情: {ar.target}",
+                                attachment_type=allure.attachment_type.JSON,
+                            )
+
+            # Error info
+            if sr.error:
+                allure.attach(str(sr.error), name="错误详情", attachment_type=allure.attachment_type.TEXT)
 
 
 def pytest_addoption(parser: pytest.Parser):
@@ -49,11 +160,18 @@ def pytest_addoption(parser: pytest.Parser):
         default="30",
         help="全局超时时间(秒)",
     )
+    group.addoption(
+        "--smartapi-print-response",
+        action="store_true",
+        default=False,
+        help="执行时打印每个步骤的接口返回内容",
+    )
 
 
 def pytest_configure(config: pytest.Config):
     """注册标记"""
     config.addinivalue_line("markers", "smartapi: SmartAPI 声明式测试用例")
+    _configure_loguru_for_pytest()
 
 
 class SmartAPIItem(pytest.Item):
@@ -67,12 +185,14 @@ class SmartAPIItem(pytest.Item):
         variable_manager: VariableManager,
         base_url: str = "",
         timeout: float = 30.0,
+        print_response: bool = False,
     ):
         super().__init__(name, parent)
         self.test_case = test_case
         self.variable_manager = variable_manager
         self.base_url = base_url
         self.timeout = timeout
+        self.print_response = print_response
         # 设置标签为 pytest marker
         for tag in test_case.tags:
             self.add_marker(pytest.mark.smartapi)
@@ -85,8 +205,15 @@ class SmartAPIItem(pytest.Item):
             base_url=self.base_url or self.test_case.base_url or "",
             timeout=self.timeout,
         )
+        result = None
         try:
             result = executor.execute_test_case(self.test_case)
+            # --- 打印接口返回内容 ---
+            if self.print_response:
+                self._print_response(result)
+            # --- 写入 Allure 报告（无论 pass/fail 都写）---
+            _write_allure_report(self.test_case, result)
+
             if not result.success:
                 fail_details = []
                 for sr in result.step_results:
@@ -99,8 +226,55 @@ class SmartAPIItem(pytest.Item):
                     f"用例 [{self.test_case.name}] 失败:\n" + "\n".join(fail_details),
                     result=result,
                 )
+        except Exception as exc:
+            # 即使测试执行异常崩溃，也写入 allure 报告
+            if result is None and _ALLURE_AVAILABLE:
+                import traceback
+                try:
+                    allure.dynamic.title(self.test_case.name)
+                    allure.dynamic.description(self.test_case.description or "")
+                    allure.dynamic.tag(*self.test_case.tags)
+                    with allure.step(f"执行异常: {exc}"):
+                        allure.attach(traceback.format_exc(), name="异常堆栈", attachment_type=allure.attachment_type.TEXT)
+                except Exception:
+                    pass
+            raise
         finally:
             executor.close()
+
+    def _print_response(self, result) -> None:
+        """将每个步骤的接口返回内容打印到控制台（直接写原始 stdout，绕过 pytest 输出捕获）"""
+        import sys
+
+        def _fmt(value: Any) -> str:
+            if isinstance(value, (dict, list)):
+                try:
+                    return json.dumps(value, indent=2, ensure_ascii=False, default=str)
+                except Exception:
+                    return str(value)
+            return str(value) if value is not None else ""
+
+        lines: list[str] = [f"[smartapi] 用例: {self.test_case.name}"]
+        for sr in result.step_results:
+            lines.append(
+                f"[smartapi]  步骤 [{sr.step_name}] {sr.request_method} {sr.request_url} "
+                f"-> {sr.status_code} ({sr.response_time}ms)"
+            )
+            body = _fmt(sr.response_body)
+            if body:
+                lines.append("[smartapi]  ┌─ 接口返回 ─" + "─" * 60)
+                lines.append(body)
+                lines.append("[smartapi]  └" + "─" * 70)
+            if sr.error:
+                lines.append(f"[smartapi]  ⚠ 错误: {sr.error}")
+        lines.append("")
+
+        try:
+            stream = getattr(sys, "__stdout__", None) or sys.stdout
+            stream.write("\n".join(lines))
+            stream.flush()
+        except Exception:
+            pass
 
     def repr_failure(self, excinfo, style=None):
         """自定义失败报告"""
@@ -129,6 +303,7 @@ class SmartAPIFile(pytest.File):
         timeout = float(config.getoption("--smartapi-timeout", default="30"))
         tags_filter = config.getoption("--smartapi-tags", default=None)
         env_file = config.getoption("--smartapi-env", default=None)
+        print_response = bool(config.getoption("--smartapi-print-response", default=False))
 
         # 初始化变量管理器
         var_manager = VariableManager()
@@ -188,6 +363,7 @@ class SmartAPIFile(pytest.File):
                 variable_manager=var_manager,
                 base_url=base_url,
                 timeout=timeout,
+                print_response=print_response,
             )
 
 

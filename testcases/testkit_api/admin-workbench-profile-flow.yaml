@@ -1,0 +1,370 @@
+# 由 testkit_bridge_api/cases/admin-workbench-profile-flow.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: 无
+# 原 on_failure: continue 的用例: 未登录获取动态路由失败 | 未登录进入个人中心失败
+name: admin-workbench-profile-flow
+description: 由 testkit_bridge_api/cases/admin-workbench-profile-flow.yaml 自动转换为 smartapi 格式
+tags:
+- smoke
+- admin
+- workbench
+- profile
+- flow
+- auth
+- negative
+test_cases:
+- name: 管理员登录后系统工作台初始化并进入个人中心成功
+  id: admin_login_workbench_profile_full_flow_success
+  tags:
+  - smoke
+  - admin
+  - workbench
+  - profile
+  - flow
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: get_admin_routers
+    id: get_admin_routers
+    request:
+      method: GET
+      url: /api/admin/getRouters
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: get_admin_info
+    id: get_admin_info
+    request:
+      method: GET
+      url: /api/admin/getInfo
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: get_admin_permission_list
+    id: get_admin_permission_list
+    request:
+      method: GET
+      url: /api/admin/getPermissionList
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: check_space_version
+    id: check_space_version
+    request:
+      method: POST
+      url: /api/install/checkSpaceVersion
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: get_connector_register_status
+    id: get_connector_register_status
+    request:
+      method: GET
+      url: /api/connector/register/status
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: gte
+      target: body
+      expression: $.data
+      expected: 0
+    - operator: lte
+      target: body
+      expression: $.data
+      expected: 3
+  - name: get_unread_message_count
+    id: get_unread_message_count
+    request:
+      method: GET
+      url: /api/msg_centre/unread_num
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+  - name: get_message_list
+    id: get_message_list
+    request:
+      method: GET
+      url: /api/msg_centre/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        page: 1
+        limit: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.records
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+  - name: get_last_workbench
+    id: get_last_workbench
+    request:
+      method: GET
+      url: /api/workbench/template/getWorkbench
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    extract:
+    - name: workbench_id
+      type: jsonpath
+      expression: $.data
+    - name: get_last_workbench_data
+      type: jsonpath
+      expression: $.data
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+    - operator: gt
+      target: body
+      expression: $.data
+      expected: 0
+  - name: get_workbench_template_list
+    id: get_workbench_template_list
+    request:
+      method: GET
+      url: /api/workbench/template/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        isCanUse: false
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.rows
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+  - name: update_current_workbench
+    id: update_current_workbench
+    request:
+      method: GET
+      url: /api/workbench/template/updateWorkbench/${get_last_workbench_data}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+  - name: get_overview_core_data
+    id: get_overview_core_data
+    request:
+      method: GET
+      url: /api/overview/core/data
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: get_monitor_cache
+    id: get_monitor_cache
+    request:
+      method: GET
+      url: /api/monitor/cache
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: get_monitor_server
+    id: get_monitor_server
+    request:
+      method: GET
+      url: /api/monitor/server
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: get_user_profile
+    id: get_user_profile
+    request:
+      method: GET
+      url: /api/system/user/profile
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: get_connector_register_detail
+    id: get_connector_register_detail
+    request:
+      method: GET
+      url: /api/connector/register/detail
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 未登录获取动态路由失败
+  id: admin_workbench_routers_without_token_fail
+  tags:
+  - admin
+  - workbench
+  - auth
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: get_admin_routers_without_token
+    id: get_admin_routers_without_token
+    request:
+      method: GET
+      url: /api/admin/getRouters
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 未登录进入个人中心失败
+  id: admin_profile_without_token_fail
+  tags:
+  - admin
+  - profile
+  - auth
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: get_user_profile_without_token
+    id: get_user_profile_without_token
+    request:
+      method: GET
+      url: /api/system/user/profile
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning

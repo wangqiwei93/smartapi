@@ -1,0 +1,1477 @@
+# 由 testkit_bridge_api/cases/digital-contract-management-api-cases.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: CONTRACT_DELIVERY_NO, CONTRACT_EFFECTIVE_ID, CONTRACT_NEGOTIATING_ID, CONTRACT_NODE_ID, CONTRACT_NODE_NAME, CONTRACT_NON_REVOKABLE_ID, CONTRACT_NOT_EFFECTIVE_ID, CONTRACT_PLATFORM_REGISTER_NO, CONTRACT_RESOURCE_ID, CONTRACT_RESOURCE_NAME
+# 原 on_failure: continue 的用例: 数字合约-可选节点列表查询成功 | 数字合约-可选节点类型非法校验 | 数字合约-资源可用性检查成功 | 数字合约-我创建的合约列表查询成功 | 数字合约-待我处理合约列表查询成功 | 数字合约-列表类型非法校验 | 数字合约-列表关键字注入字符安全处理 | 数字合约-创建缺少平台登记号校验 | 数字合约-创建使用期限格式非法校验 | 数字合约-创建使用期限早于当前日期校验 | 数字合约-创建策略JSON非法校验 | 数字合约-创建调用次数超上限校验 | 数字合约-产品申请列表查询成功 | 数字合约-产品审批列表查询成功 | 数字合约-资源申请列表查询成功 | 数字合约-资源审批列表查询成功 | 数字合约-撤销缺少合约ID校验 | 数字合约-非可撤销合约撤销失败 | 数字合约-签署缺少ID校验 | 数字合约-修改签署缺少修改内容校验 | 数字合约-签署结果非法枚举校验 | 数字合约-修改签署调用次数超上限校验 | 数字合约-发起终止缺少原因校验 | 数字合约-非生效状态发起终止失败 | 数字合约-删除不存在合约失败 | 数字合约-查询不存在合约详情失败
+name: digital-contract-management-api-cases
+description: 由 testkit_bridge_api/cases/digital-contract-management-api-cases.yaml 自动转换为 smartapi 格式
+tags:
+- digital-contract
+- contract-query
+- smoke
+- negative
+- param-validation
+- contract-list
+- security
+- contract-create
+- boundary
+- product-contract
+- resource-contract
+- contract-detail
+- contract-events
+- fulfillment
+- contract-version
+- contract-revoke
+- business-rule
+- contract-sign
+- contract-terminate
+- contract-reject
+- terminate-confirm
+- contract-delete
+test_cases:
+- name: 数字合约-可选节点列表查询成功
+  id: contract_available_nodes_success
+  tags:
+  - digital-contract
+  - contract-query
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询连接器节点
+    id: 查询连接器节点
+    request:
+      method: GET
+      url: /api/contract/available-nodes
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        nodeType: 1
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 数字合约-可选节点类型非法校验
+  id: contract_available_nodes_invalid_node_type
+  tags:
+  - digital-contract
+  - contract-query
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用非枚举节点类型查询
+    id: 使用非枚举节点类型查询
+    request:
+      method: GET
+      url: /api/contract/available-nodes
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        nodeType: 3
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-资源可用性检查成功
+  id: contract_check_resource_success
+  tags:
+  - digital-contract
+  - contract-query
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 按平台登记号检查资源
+    id: 按平台登记号检查资源
+    request:
+      method: GET
+      url: /api/contract/check-resource/${CONTRACT_PLATFORM_REGISTER_NO}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 数字合约-我创建的合约列表查询成功
+  id: contract_list_created_by_me_success
+  tags:
+  - digital-contract
+  - contract-list
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询我创建的全部合约
+    id: 查询我创建的全部合约
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: CREATED_BY_ME
+        tab: ALL
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - target: body
+      expression: $.data.total
+      operator: is_not_null
+- name: 数字合约-待我处理合约列表查询成功
+  id: contract_list_received_todo_success
+  tags:
+  - digital-contract
+  - contract-list
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询待我处理的收到合约
+    id: 查询待我处理的收到合约
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: RECEIVED_BY_ME
+        tab: TODO
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - target: body
+      expression: $.data.total
+      operator: is_not_null
+- name: 数字合约-列表类型非法校验
+  id: contract_list_invalid_type
+  tags:
+  - digital-contract
+  - contract-list
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用非法type查询合约列表
+    id: 使用非法type查询合约列表
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: UNKNOWN_TYPE
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-列表关键字注入字符安全处理
+  id: contract_list_keyword_injection_safe
+  tags:
+  - digital-contract
+  - contract-list
+  - security
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用SQL注入样式关键字查询
+    id: 使用SQL注入样式关键字查询
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: CREATED_BY_ME
+        keyword: ''' OR ''1''=''1'
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+- name: 数字合约-资源合约创建成功
+  id: contract_create_resource_success
+  tags:
+  - digital-contract
+  - contract-create
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 创建资源类型数字合约
+    id: 创建资源类型数字合约
+    request:
+      method: POST
+      url: /api/contract/create
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        applicationDescription: 自动化创建资源数字合约
+        effectiveDate: '2026-07-01'
+        expiryDate: '2026-12-31'
+        nodeId: ${CONTRACT_NODE_ID}
+        nodeName: ${CONTRACT_NODE_NAME}
+        nodeType: 1
+        platformRegisterNo: ${CONTRACT_PLATFORM_REGISTER_NO}
+        resourceId: ${CONTRACT_RESOURCE_ID}
+        resourceName: ${CONTRACT_RESOURCE_NAME}
+        strategyJson: '{"scope":"api-test","purpose":"contract-create"}'
+        subjectType: RESOURCE
+        useDeadline: '2026-12-31'
+        useLimitCount: 10
+        useLimitType: API_CALL
+    extract:
+    - name: created_contract_id
+      type: jsonpath
+      expression: $.data.id
+    - name: created_contract_no
+      type: jsonpath
+      expression: $.data.contractNo
+    - name: created_contract_status
+      type: jsonpath
+      expression: $.data.status
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - target: body
+      expression: $.data.status
+      operator: is_not_null
+- name: 数字合约-创建缺少平台登记号校验
+  id: contract_create_missing_platform_register_no
+  tags:
+  - digital-contract
+  - contract-create
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 缺少platformRegisterNo创建合约
+    id: 缺少platformRegisterNo创建合约
+    request:
+      method: POST
+      url: /api/contract/create
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        applicationDescription: 缺少平台登记号
+        nodeId: ${CONTRACT_NODE_ID}
+        nodeName: ${CONTRACT_NODE_NAME}
+        nodeType: 1
+        resourceId: ${CONTRACT_RESOURCE_ID}
+        resourceName: ${CONTRACT_RESOURCE_NAME}
+        strategyJson: '{"scope":"api-test"}'
+        subjectType: RESOURCE
+        useDeadline: '2026-12-31'
+        useLimitCount: 10
+        useLimitType: API_CALL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-创建使用期限格式非法校验
+  id: contract_create_invalid_deadline_format
+  tags:
+  - digital-contract
+  - contract-create
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用非YYYY-MM-DD格式useDeadline
+    id: 使用非YYYY-MM-DD格式useDeadline
+    request:
+      method: POST
+      url: /api/contract/create
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        applicationDescription: 使用期限格式非法
+        nodeId: ${CONTRACT_NODE_ID}
+        nodeName: ${CONTRACT_NODE_NAME}
+        nodeType: 1
+        platformRegisterNo: ${CONTRACT_PLATFORM_REGISTER_NO}
+        resourceId: ${CONTRACT_RESOURCE_ID}
+        resourceName: ${CONTRACT_RESOURCE_NAME}
+        strategyJson: '{"scope":"api-test"}'
+        subjectType: RESOURCE
+        useDeadline: 2026/12/31
+        useLimitCount: 10
+        useLimitType: API_CALL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-创建使用期限早于当前日期校验
+  id: contract_create_expired_use_deadline
+  tags:
+  - digital-contract
+  - contract-create
+  - negative
+  - boundary
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用已过期useDeadline创建合约
+    id: 使用已过期useDeadline创建合约
+    request:
+      method: POST
+      url: /api/contract/create
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        applicationDescription: 使用期限已过期
+        nodeId: ${CONTRACT_NODE_ID}
+        nodeName: ${CONTRACT_NODE_NAME}
+        nodeType: 1
+        platformRegisterNo: ${CONTRACT_PLATFORM_REGISTER_NO}
+        resourceId: ${CONTRACT_RESOURCE_ID}
+        resourceName: ${CONTRACT_RESOURCE_NAME}
+        strategyJson: '{"scope":"api-test"}'
+        subjectType: RESOURCE
+        useDeadline: '2020-01-01'
+        useLimitCount: 10
+        useLimitType: API_CALL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-创建策略JSON非法校验
+  id: contract_create_invalid_strategy_json
+  tags:
+  - digital-contract
+  - contract-create
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用非法strategyJson创建合约
+    id: 使用非法strategyJson创建合约
+    request:
+      method: POST
+      url: /api/contract/create
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        applicationDescription: 策略JSON非法
+        nodeId: ${CONTRACT_NODE_ID}
+        nodeName: ${CONTRACT_NODE_NAME}
+        nodeType: 1
+        platformRegisterNo: ${CONTRACT_PLATFORM_REGISTER_NO}
+        resourceId: ${CONTRACT_RESOURCE_ID}
+        resourceName: ${CONTRACT_RESOURCE_NAME}
+        strategyJson: '{invalid-json'
+        subjectType: RESOURCE
+        useDeadline: '2026-12-31'
+        useLimitCount: 10
+        useLimitType: API_CALL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-创建调用次数超上限校验
+  id: contract_create_invalid_use_limit_count
+  tags:
+  - digital-contract
+  - contract-create
+  - negative
+  - boundary
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用超出上限的useLimitCount创建合约
+    id: 使用超出上限的useLimitCount创建合约
+    request:
+      method: POST
+      url: /api/contract/create
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        applicationDescription: 调用次数超上限
+        nodeId: ${CONTRACT_NODE_ID}
+        nodeName: ${CONTRACT_NODE_NAME}
+        nodeType: 1
+        platformRegisterNo: ${CONTRACT_PLATFORM_REGISTER_NO}
+        resourceId: ${CONTRACT_RESOURCE_ID}
+        resourceName: ${CONTRACT_RESOURCE_NAME}
+        strategyJson: '{"scope":"api-test"}'
+        subjectType: RESOURCE
+        useDeadline: '2026-12-31'
+        useLimitCount: 10000000
+        useLimitType: API_CALL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-产品申请列表查询成功
+  id: contract_product_applications_success
+  tags:
+  - digital-contract
+  - product-contract
+  - contract-list
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询产品申请列表
+    id: 查询产品申请列表
+    request:
+      method: GET
+      url: /api/contract/product/applications
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        applicationStatus: PENDING
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - target: body
+      expression: $.data.total
+      operator: is_not_null
+- name: 数字合约-产品审批列表查询成功
+  id: contract_product_approvals_success
+  tags:
+  - digital-contract
+  - product-contract
+  - contract-list
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询产品审批列表
+    id: 查询产品审批列表
+    request:
+      method: GET
+      url: /api/contract/product/approvals
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        applicationStatus: PENDING
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - target: body
+      expression: $.data.total
+      operator: is_not_null
+- name: 数字合约-资源申请列表查询成功
+  id: contract_resource_applications_success
+  tags:
+  - digital-contract
+  - resource-contract
+  - contract-list
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询资源申请列表
+    id: 查询资源申请列表
+    request:
+      method: GET
+      url: /api/contract/resource/applications
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        applicationStatus: PENDING
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - target: body
+      expression: $.data.total
+      operator: is_not_null
+- name: 数字合约-资源审批列表查询成功
+  id: contract_resource_approvals_success
+  tags:
+  - digital-contract
+  - resource-contract
+  - contract-list
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询资源审批列表
+    id: 查询资源审批列表
+    request:
+      method: GET
+      url: /api/contract/resource/approvals
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        applicationStatus: PENDING
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - target: body
+      expression: $.data.total
+      operator: is_not_null
+- name: 数字合约-合约详情查询成功
+  id: contract_detail_success
+  tags:
+  - digital-contract
+  - contract-detail
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询合约列表获取详情ID
+    id: 查询合约列表获取详情ID
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: CREATED_BY_ME
+        tab: ALL
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+  - name: 查询合约详情
+    id: 查询合约详情
+    request:
+      method: GET
+      url: /api/contract/${contract_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - target: body
+      expression: $.data.status
+      operator: is_not_null
+- name: 数字合约-合约事件记录查询成功
+  id: contract_events_success
+  tags:
+  - digital-contract
+  - contract-events
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询合约列表获取事件ID
+    id: 查询合约列表获取事件ID
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: CREATED_BY_ME
+        tab: ALL
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+  - name: 查询合约事件记录
+    id: 查询合约事件记录
+    request:
+      method: GET
+      url: /api/contract/${contract_id}/events
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - target: body
+      expression: $.data.total
+      operator: is_not_null
+- name: 数字合约-履约记录查询成功
+  id: contract_fulfillment_success
+  tags:
+  - digital-contract
+  - fulfillment
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询合约列表获取履约ID
+    id: 查询合约列表获取履约ID
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: CREATED_BY_ME
+        tab: ALL
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+  - name: 查询履约记录
+    id: 查询履约记录
+    request:
+      method: GET
+      url: /api/contract/${contract_id}/fulfillment
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        deliveryNo: ${CONTRACT_DELIVERY_NO}
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - target: body
+      expression: $.data.total
+      operator: is_not_null
+- name: 数字合约-版本列表查询成功
+  id: contract_versions_success
+  tags:
+  - digital-contract
+  - contract-version
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询合约列表获取版本ID
+    id: 查询合约列表获取版本ID
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: CREATED_BY_ME
+        tab: ALL
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+  - name: 查询合约版本列表
+    id: 查询合约版本列表
+    request:
+      method: GET
+      url: /api/contract/${contract_id}/versions
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - target: body
+      expression: $.data.total
+      operator: is_not_null
+- name: 数字合约-指定版本详情查询成功
+  id: contract_version_detail_success
+  tags:
+  - digital-contract
+  - contract-version
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询合约列表获取版本详情ID
+    id: 查询合约列表获取版本详情ID
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: CREATED_BY_ME
+        tab: ALL
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+  - name: 查询版本列表获取版本号
+    id: 查询版本列表获取版本号
+    request:
+      method: GET
+      url: /api/contract/${contract_id}/versions
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_version
+      type: jsonpath
+      expression: $.data.list[0].version
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].version
+      operator: is_not_null
+  - name: 查询指定版本详情
+    id: 查询指定版本详情
+    request:
+      method: GET
+      url: /api/contract/${contract_id}/versions/${contract_version}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 数字合约-两个版本对比查询成功
+  id: contract_version_compare_success
+  tags:
+  - digital-contract
+  - contract-version
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询合约列表获取版本对比ID
+    id: 查询合约列表获取版本对比ID
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: CREATED_BY_ME
+        tab: ALL
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+  - name: 查询版本列表获取对比版本号
+    id: 查询版本列表获取对比版本号
+    request:
+      method: GET
+      url: /api/contract/${contract_id}/versions
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        pageNum: 1
+        pageSize: 2
+    extract:
+    - name: contract_version_1
+      type: jsonpath
+      expression: $.data.list[0].version
+    - name: contract_version_2
+      type: jsonpath
+      expression: $.data.list[1].version
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].version
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[1].version
+      operator: is_not_null
+  - name: 对比两个合约版本
+    id: 对比两个合约版本
+    request:
+      method: GET
+      url: /api/contract/${contract_id}/versions/${contract_version_1}/compare/${contract_version_2}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 数字合约-撤销缺少合约ID校验
+  id: contract_revoke_missing_contract_id
+  tags:
+  - digital-contract
+  - contract-revoke
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 缺少contractId撤销合约
+    id: 缺少contractId撤销合约
+    request:
+      method: POST
+      url: /api/contract/revoke
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        revokeReason: 自动化缺少合约ID撤销
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-非可撤销合约撤销失败
+  id: contract_revoke_not_creator_or_invalid_status
+  tags:
+  - digital-contract
+  - contract-revoke
+  - negative
+  - business-rule
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 撤销非协商中或非创建人的合约
+    id: 撤销非协商中或非创建人的合约
+    request:
+      method: POST
+      url: /api/contract/revoke
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        contractId: ${CONTRACT_NON_REVOKABLE_ID}
+        revokeReason: 自动化撤销状态校验
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-签署缺少ID校验
+  id: contract_sign_agree_missing_id
+  tags:
+  - digital-contract
+  - contract-sign
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 缺少id签署合约
+    id: 缺少id签署合约
+    request:
+      method: POST
+      url: /api/contract/sign
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        confirmResult: AGREE
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-修改签署缺少修改内容校验
+  id: contract_sign_modify_missing_content
+  tags:
+  - digital-contract
+  - contract-sign
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: MODIFY时缺少modifyContent
+    id: MODIFY时缺少modifyContent
+    request:
+      method: POST
+      url: /api/contract/sign
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        id: ${CONTRACT_NEGOTIATING_ID}
+        confirmResult: MODIFY
+        supplementRemark: 自动化修改签署缺少内容
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-签署结果非法枚举校验
+  id: contract_sign_invalid_confirm_result
+  tags:
+  - digital-contract
+  - contract-sign
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用非法confirmResult签署
+    id: 使用非法confirmResult签署
+    request:
+      method: POST
+      url: /api/contract/sign
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        id: ${CONTRACT_NEGOTIATING_ID}
+        confirmResult: APPROVE
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-修改签署调用次数超上限校验
+  id: contract_sign_modify_invalid_use_limit_count
+  tags:
+  - digital-contract
+  - contract-sign
+  - negative
+  - boundary
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: MODIFY时使用超出上限的useLimitCount
+    id: MODIFY时使用超出上限的useLimitCount
+    request:
+      method: POST
+      url: /api/contract/sign
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        id: ${CONTRACT_NEGOTIATING_ID}
+        confirmResult: MODIFY
+        modifyContent: '{"field":"useLimitCount","oldValue":10,"newValue":10000000}'
+        supplementRemark: 自动化边界校验
+        useDeadline: '2026-12-31'
+        useLimitCount: 10000000
+        useLimitType: API_CALL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-发起终止缺少原因校验
+  id: contract_terminate_missing_reason
+  tags:
+  - digital-contract
+  - contract-terminate
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 缺少terminateReason发起终止
+    id: 缺少terminateReason发起终止
+    request:
+      method: POST
+      url: /api/contract/terminate
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        contractId: ${CONTRACT_EFFECTIVE_ID}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-非生效状态发起终止失败
+  id: contract_terminate_invalid_status
+  tags:
+  - digital-contract
+  - contract-terminate
+  - negative
+  - business-rule
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 对非生效合约发起终止
+    id: 对非生效合约发起终止
+    request:
+      method: POST
+      url: /api/contract/terminate
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        contractId: ${CONTRACT_NOT_EFFECTIVE_ID}
+        terminateReason: 自动化状态校验
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-驳回缺少原因校验
+  id: contract_reject_missing_reason
+  tags:
+  - digital-contract
+  - contract-reject
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询合约列表获取驳回ID
+    id: 查询合约列表获取驳回ID
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: RECEIVED_BY_ME
+        tab: ALL
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+  - name: 缺少rejectReason驳回合约
+    id: 缺少rejectReason驳回合约
+    request:
+      method: POST
+      url: /api/contract/${contract_id}/reject
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+- name: 数字合约-终止确认拒绝缺少原因校验
+  id: contract_terminate_confirm_reject_missing_reason
+  tags:
+  - digital-contract
+  - terminate-confirm
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询合约列表获取终止确认ID
+    id: 查询合约列表获取终止确认ID
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: RECEIVED_BY_ME
+        tab: ALL
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+  - name: agreed=false时缺少rejectReason
+    id: agreed=false时缺少rejectReason
+    request:
+      method: POST
+      url: /api/contract/${contract_id}/terminate-confirm
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        agreed: false
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+- name: 数字合约-非待终止确认状态确认失败
+  id: contract_terminate_confirm_invalid_status
+  tags:
+  - digital-contract
+  - terminate-confirm
+  - negative
+  - business-rule
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询合约列表获取非待确认ID
+    id: 查询合约列表获取非待确认ID
+    request:
+      method: GET
+      url: /api/contract/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: CREATED_BY_ME
+        tab: ALL
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+  - name: 对非待确认终止状态执行终止确认
+    id: 对非待确认终止状态执行终止确认
+    request:
+      method: POST
+      url: /api/contract/${contract_id}/terminate-confirm
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        agreed: true
+        terminateReason: 自动化状态校验通过终止
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+- name: 数字合约-删除不存在合约失败
+  id: contract_delete_invalid_id
+  tags:
+  - digital-contract
+  - contract-delete
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 删除不存在的合约
+    id: 删除不存在的合约
+    request:
+      method: DELETE
+      url: /api/contract/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数字合约-查询不存在合约详情失败
+  id: contract_detail_invalid_id
+  tags:
+  - digital-contract
+  - contract-detail
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询不存在的合约详情
+    id: 查询不存在的合约详情
+    request:
+      method: GET
+      url: /api/contract/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning

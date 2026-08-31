@@ -1,0 +1,2116 @@
+# 由 testkit_bridge_api/cases/data-resource-single-interface-rule.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: API_DATASOURCE_ID, API_DATASOURCE_NAME, CONTRACT_ID, DATA_RESOURCE_HOLDER_NAME, DATA_RESOURCE_NAME
+# 原 on_failure: continue 的用例: 数据资源管理-获取资源列表成功 | 数据资源管理-资源列表pageSize越界失败 | 数据资源管理-新增数据资源缺少名称失败 | 数据资源管理-新增数据资源类型非法失败 | 数据资源管理-我审批列表查询成功 | 数据资源管理-取消上架申请资源ID非法失败 | 数据资源管理-取消下架申请资源ID非法失败 | 数据资源管理-修改数据资源缺少ID失败 | 数据资源管理-获取资源详情成功 | 数据资源管理-平台资源详情缺少标识失败 | 数据资源管理-平台资源可申请判断缺少标识失败 | 数据资源管理-获取平台资源列表成功 | 数据资源管理-获取操作权限模板列表成功 | 数据资源管理-数据预览缺少数据源失败 | 数据资源管理-上架申请资源ID非法失败 | 数据资源管理-撤销登记资源ID非法失败 | 数据资源管理-上下架记录详情流水号不存在失败 | 数据资源管理-上下架资源列表成功 | 数据资源管理-查询单条数据缺少数据源失败 | 数据资源管理-获取表字段缺少数据源失败 | 数据资源管理-数据源表联动ID非法失败 | 数据资源管理-下架申请资源ID非法失败 | 数据资源管理-数据资源申请列表成功 | 数据资源管理-数据资源申请详情成功 | 数据资源管理-校验资源名称是否存在成功 | 数据资源管理-删除数据资源ID非法失败 | 数据资源管理-资源列表全筛选字段成功 | 数据资源管理-新增API资源覆盖全部请求字段成功 | 数据资源管理-修改资源覆盖全部请求字段且ID不存在失败 | 数据资源管理-资源详情响应字段完整性 | 数据资源管理-我审批列表全筛选字段成功 | 数据资源管理-平台资源详情请求与响应字段成功 | 数据资源管理-平台资源可申请判断字段成功 | 数据资源管理-平台资源列表全筛选字段成功 | 数据资源管理-权限模板列表全筛选字段成功 | 数据资源管理-数据预览覆盖全部请求字段成功 | 数据资源管理-表字段接口覆盖全部请求字段成功 | 数据资源管理-数据源表联动响应字段完整性 | 数据资源管理-上下架资源列表全筛选字段成功 | 数据资源管理-上下架记录详情响应字段完整性 | 数据资源管理-查询单条数据覆盖全部请求字段成功 | 数据资源管理-数据资源申请列表全筛选字段成功 | 数据资源管理-数据资源申请详情响应字段完整性 | 数据资源管理-校验资源名称携带ID成功
+name: data-resource-single-interface-rule
+description: 由 testkit_bridge_api/cases/data-resource-single-interface-rule.yaml 自动转换为 smartapi 格式
+tags:
+- data-resource
+- single-api
+- rule
+- positive
+- negative
+test_cases:
+- name: 数据资源管理-获取资源列表成功
+  id: data_resource_list_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: data_resource_list
+    id: data_resource_list
+    request:
+      method: POST
+      url: /api/edb/data/resource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据资源管理-资源列表pageSize越界失败
+  id: data_resource_list_invalid_page_size_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: data_resource_list_invalid_page_size
+    id: data_resource_list_invalid_page_size
+    request:
+      method: POST
+      url: /api/edb/data/resource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 101
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-新增数据资源缺少名称失败
+  id: data_resource_add_missing_resource_name_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: data_resource_add_missing_name
+    id: data_resource_add_missing_name
+    request:
+      method: POST
+      url: /api/edb/data/resource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceType: API
+        datasourceId: ${API_DATASOURCE_ID}
+        datasourceName: ${API_DATASOURCE_NAME}
+        apiEndpoint: /api/v3/api-docs
+        requestMethod: 2
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-新增数据资源类型非法失败
+  id: data_resource_add_invalid_resource_type_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: data_resource_add_invalid_type
+    id: data_resource_add_invalid_type
+    request:
+      method: POST
+      url: /api/edb/data/resource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: invalid_type_resource
+        resourceType: UNKNOWN
+        datasourceId: ${API_DATASOURCE_ID}
+        datasourceName: ${API_DATASOURCE_NAME}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-我审批列表查询成功
+  id: data_resource_approval_list_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: approval_list
+    id: approval_list
+    request:
+      method: POST
+      url: /api/edb/data/resource/approval/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据资源管理-取消上架申请资源ID非法失败
+  id: data_resource_cancel_launch_apply_invalid_id_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: cancel_launch_apply_invalid_id
+    id: cancel_launch_apply_invalid_id
+    request:
+      method: GET
+      url: /api/edb/data/resource/cancel/launch/apply/-1
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-取消下架申请资源ID非法失败
+  id: data_resource_cancel_removal_apply_invalid_id_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: cancel_removal_apply_invalid_id
+    id: cancel_removal_apply_invalid_id
+    request:
+      method: GET
+      url: /api/edb/data/resource/cancel/removal/apply/-1
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-修改数据资源缺少ID失败
+  id: data_resource_edit_missing_id_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: data_resource_edit_missing_id
+    id: data_resource_edit_missing_id
+    request:
+      method: PUT
+      url: /api/edb/data/resource/edit
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: edit_missing_id
+        resourceType: API
+        datasourceId: ${API_DATASOURCE_ID}
+        datasourceName: ${API_DATASOURCE_NAME}
+        apiEndpoint: /api/v3/api-docs
+        requestMethod: 2
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-获取资源详情成功
+  id: data_resource_info_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_data_resource_for_detail
+    id: setup_query_data_resource_for_detail
+    request:
+      method: POST
+      url: /api/edb/data/resource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: data_resource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: data_resource_name
+      type: jsonpath
+      expression: $.data.list[0].resourceName
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].resourceName
+      operator: is_not_null
+  steps:
+  - name: data_resource_info
+    id: data_resource_info
+    request:
+      method: GET
+      url: /api/edb/data/resource/info/${data_resource_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+- name: 数据资源管理-平台资源详情缺少标识失败
+  id: data_resource_platform_info_missing_identity_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: platform_info_missing_identity
+    id: platform_info_missing_identity
+    request:
+      method: POST
+      url: /api/edb/data/resource/platform/info
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-平台资源可申请判断缺少标识失败
+  id: data_resource_platform_judgment_missing_identity_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: platform_judgment_missing_identity
+    id: platform_judgment_missing_identity
+    request:
+      method: POST
+      url: /api/edb/data/resource/platform/judgment
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-获取平台资源列表成功
+  id: data_resource_platform_list_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: platform_list
+    id: platform_list
+    request:
+      method: POST
+      url: /api/edb/data/resource/platform/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据资源管理-获取操作权限模板列表成功
+  id: data_resource_platform_template_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: platform_template
+    id: platform_template
+    request:
+      method: POST
+      url: /api/edb/data/resource/platform/template
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        deliveryMethod: API_CALL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-数据预览缺少数据源失败
+  id: data_resource_preview_missing_datasource_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: preview_missing_datasource
+    id: preview_missing_datasource
+    request:
+      method: POST
+      url: /api/edb/data/resource/preview
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceType: MYSQL
+        tableName: demo_table
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-上架申请资源ID非法失败
+  id: data_resource_publish_apply_invalid_id_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: publish_apply_invalid_id
+    id: publish_apply_invalid_id
+    request:
+      method: GET
+      url: /api/edb/data/resource/publish/apply/-1
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-撤销登记资源ID非法失败
+  id: data_resource_revoke_invalid_id_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: revoke_invalid_id
+    id: revoke_invalid_id
+    request:
+      method: GET
+      url: /api/edb/data/resource/revoke/-1
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-上下架记录详情流水号不存在失败
+  id: data_resource_shelf_info_invalid_no_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: shelf_info_invalid_no
+    id: shelf_info_invalid_no
+    request:
+      method: GET
+      url: /api/edb/data/resource/shelf/resource/info/NOT_EXIST_APPLY_NO
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-上下架资源列表成功
+  id: data_resource_shelf_list_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: shelf_list
+    id: shelf_list
+    request:
+      method: POST
+      url: /api/edb/data/resource/shelf/resource/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据资源管理-查询单条数据缺少数据源失败
+  id: data_resource_single_data_missing_datasource_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: single_data_missing_datasource
+    id: single_data_missing_datasource
+    request:
+      method: POST
+      url: /api/edb/data/resource/single/data
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: demo_resource
+        requestMethod: GET
+        requestUrl: https://example.com/api/demo
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-获取表字段缺少数据源失败
+  id: data_resource_table_fields_missing_datasource_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: table_fields_missing_datasource
+    id: table_fields_missing_datasource
+    request:
+      method: POST
+      url: /api/edb/data/resource/table/fields
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceType: MYSQL
+        tableName: demo_table
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-数据源表联动ID非法失败
+  id: data_resource_tables_invalid_datasource_id_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: tables_invalid_datasource_id
+    id: tables_invalid_datasource_id
+    request:
+      method: GET
+      url: /api/edb/data/resource/tables/-1
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-下架申请资源ID非法失败
+  id: data_resource_unpublish_apply_invalid_id_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: unpublish_apply_invalid_id
+    id: unpublish_apply_invalid_id
+    request:
+      method: GET
+      url: /api/edb/data/resource/unpublish/apply/-1
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-数据资源申请列表成功
+  id: data_resource_usage_apply_list_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: usage_apply_list
+    id: usage_apply_list
+    request:
+      method: POST
+      url: /api/edb/data/resource/usage/apply/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据资源管理-数据资源申请详情成功
+  id: data_resource_usage_apply_detail_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: usage_apply_detail
+    id: usage_apply_detail
+    request:
+      method: GET
+      url: /api/edb/data/resource/usage/apply/list/${CONTRACT_ID}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-校验资源名称是否存在成功
+  id: data_resource_verify_name_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: verify_resource_name
+    id: verify_resource_name
+    request:
+      method: POST
+      url: /api/edb/data/resource/verify/resourceName
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: rule_case_resource_name_not_exist
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 数据资源管理-删除数据资源ID非法失败
+  id: data_resource_delete_invalid_id_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: delete_invalid_id
+    id: delete_invalid_id
+    request:
+      method: DELETE
+      url: /api/edb/data/resource/-1
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-资源列表全筛选字段成功
+  id: data_resource_list_all_filters_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: data_resource_list_all_filters
+    id: data_resource_list_all_filters
+    request:
+      method: POST
+      url: /api/edb/data/resource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceType: API
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据资源管理-新增API资源覆盖全部请求字段成功
+  id: data_resource_add_all_fields_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_api_datasource
+    id: setup_query_api_datasource
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: API
+        name: ds_api_doc_api_20260526172830
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: api_datasource_id
+      type: jsonpath
+      expression: $.data.list[?name=ds_api_doc_api_20260526172830].id
+    - name: api_datasource_name
+      type: jsonpath
+      expression: $.data.list[?name=ds_api_doc_api_20260526172830].name
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[?name=ds_api_doc_api_20260526172830].id
+      operator: is_not_null
+  steps:
+  - name: data_resource_add_all_fields
+    id: data_resource_add_all_fields
+    request:
+      method: POST
+      url: /api/edb/data/resource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: api_rule_all_fields_20260624152330
+        resourceType: API
+        description: 覆盖新增数据资源所有字段规则
+        datasourceId: ${api_datasource_id}
+        datasourceName: ${api_datasource_name}
+        apiEndpoint: /api/v3/api-docs
+        requestMethod: 2
+        returnExample: '{"code":200,"data":{"name":"demo"}}'
+        delimiters: 1
+        fileEncoding: 1
+        filePath: /data/demo.csv
+        tableName: demo_table
+        dataResourceItems:
+        - fieldIndex: 1
+          fieldName: requestId
+          fieldType: string
+          alias: 请求ID
+          description: API请求参数
+          nullable: 0
+          primaryKey: 0
+          parameterType: 1
+          sampleValue: req001
+        - fieldIndex: 2
+          fieldName: name
+          fieldType: string
+          alias: 名称
+          description: API返回字段
+          nullable: 1
+          primaryKey: 0
+          parameterType: 2
+          sampleValue: demo
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 数据资源管理-修改资源覆盖全部请求字段且ID不存在失败
+  id: data_resource_edit_all_fields_invalid_id_fail
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: data_resource_edit_all_fields_invalid_id
+    id: data_resource_edit_all_fields_invalid_id
+    request:
+      method: PUT
+      url: /api/edb/data/resource/edit
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        id: -1
+        resourceName: edit_rule_all_fields
+        resourceType: API
+        description: 覆盖修改数据资源所有字段规则
+        datasourceId: ${API_DATASOURCE_ID}
+        datasourceName: ${API_DATASOURCE_NAME}
+        apiEndpoint: /api/v3/api-docs
+        requestMethod: 2
+        returnExample: '{"code":200}'
+        delimiters: 1
+        fileEncoding: 1
+        filePath: /data/demo.csv
+        tableName: demo_table
+        dataResourceItems:
+        - fieldIndex: 1
+          fieldName: name
+          fieldType: string
+          alias: 名称
+          description: 修改结构字段
+          nullable: 1
+          primaryKey: 0
+          parameterType: 2
+          sampleValue: demo
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源管理-资源详情响应字段完整性
+  id: data_resource_info_response_fields_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_data_resource_for_detail
+    id: setup_query_data_resource_for_detail
+    request:
+      method: POST
+      url: /api/edb/data/resource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: data_resource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: data_resource_name
+      type: jsonpath
+      expression: $.data.list[0].resourceName
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].resourceName
+      operator: is_not_null
+  steps:
+  - name: data_resource_info_response_fields
+    id: data_resource_info_response_fields
+    request:
+      method: GET
+      url: /api/edb/data/resource/info/${data_resource_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceName
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceType
+      operator: is_not_null
+    - target: body
+      expression: $.data.datasourceId
+      operator: is_not_null
+    - target: body
+      expression: $.data.datasourceName
+      operator: is_not_null
+    - target: body
+      expression: $.data.description
+      operator: is_not_null
+    - target: body
+      expression: $.data.registrationStatus
+      operator: is_not_null
+    - target: body
+      expression: $.data.listingStatus
+      operator: is_not_null
+    - target: body
+      expression: $.data.requestMethod
+      operator: is_not_null
+    - target: body
+      expression: $.data.apiEndpoint
+      operator: is_not_null
+    - target: body
+      expression: $.data.tableName
+      operator: is_not_null
+    - target: body
+      expression: $.data.filePath
+      operator: is_not_null
+    - target: body
+      expression: $.data.fileEncoding
+      operator: is_not_null
+    - target: body
+      expression: $.data.delimiters
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceItem
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceItem[0].fieldName
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceItem[0].fieldType
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceItem[0].alias
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceItem[0].description
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceItem[0].nullable
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceItem[0].primaryKey
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceItem[0].parameterType
+      operator: is_not_null
+- name: 数据资源管理-我审批列表全筛选字段成功
+  id: data_resource_approval_list_all_filters_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: approval_list_all_filters
+    id: approval_list_all_filters
+    request:
+      method: POST
+      url: /api/edb/data/resource/approval/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: ${DATA_RESOURCE_NAME}
+        creatorName: ${DATA_RESOURCE_HOLDER_NAME}
+        receiverName: ${DATA_RESOURCE_HOLDER_NAME}
+        applyDisplayStatus: 1
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].actions
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].applicationDescription
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].applicationStatus
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].applicationStatusText
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].appliedAt
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].contractId
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].demanderName
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].subjectName
+      operator: is_not_null
+- name: 数据资源管理-平台资源详情请求与响应字段成功
+  id: data_resource_platform_info_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_platform_resource_for_detail
+    id: setup_query_platform_resource_for_detail
+    request:
+      method: POST
+      url: /api/edb/data/resource/platform/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: platform_resource_id
+      type: jsonpath
+      expression: $.data.list[0].resourceId
+    - name: platform_resource_identity_code
+      type: jsonpath
+      expression: $.data.list[0].dbResourceIdentityCode
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].resourceId
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].dbResourceIdentityCode
+      operator: is_not_null
+  steps:
+  - name: platform_info_success
+    id: platform_info_success
+    request:
+      method: POST
+      url: /api/edb/data/resource/platform/info
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceId: ${platform_resource_id}
+        dbResourceIdentityCode: ${platform_resource_identity_code}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.resourceId
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceName
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceType
+      operator: is_not_null
+    - target: body
+      expression: $.data.dbResourceIdentityCode
+      operator: is_not_null
+    - target: body
+      expression: $.data.dbResourceInfo
+      operator: is_not_null
+    - target: body
+      expression: $.data.dbResourceInfo.resourceId
+      operator: is_not_null
+    - target: body
+      expression: $.data.dbResourceInfo.resourceName
+      operator: is_not_null
+    - target: body
+      expression: $.data.dbResourceInfo.resourceType
+      operator: is_not_null
+    - target: body
+      expression: $.data.deliveryMethods
+      operator: is_not_null
+    - target: body
+      expression: $.data.deliveryMethodsDesc
+      operator: is_not_null
+    - target: body
+      expression: $.data.holderIdentifier
+      operator: is_not_null
+    - target: body
+      expression: $.data.holderName
+      operator: is_not_null
+    - target: body
+      expression: $.data.contact
+      operator: is_not_null
+    - target: body
+      expression: $.data.contactMobile
+      operator: is_not_null
+    - target: body
+      expression: $.data.dataSource
+      operator: is_not_null
+    - target: body
+      expression: $.data.dataSourceDesc
+      operator: is_not_null
+    - target: body
+      expression: $.data.privacyProtection
+      operator: is_not_null
+    - target: body
+      expression: $.data.privacyProtectionDesc
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceFormat
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceFormatDesc
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceSummary
+      operator: is_not_null
+- name: 数据资源管理-平台资源可申请判断字段成功
+  id: data_resource_platform_judgment_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_platform_resource_for_detail
+    id: setup_query_platform_resource_for_detail
+    request:
+      method: POST
+      url: /api/edb/data/resource/platform/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: platform_resource_id
+      type: jsonpath
+      expression: $.data.list[0].resourceId
+    - name: platform_resource_identity_code
+      type: jsonpath
+      expression: $.data.list[0].dbResourceIdentityCode
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].resourceId
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].dbResourceIdentityCode
+      operator: is_not_null
+  steps:
+  - name: platform_judgment_success
+    id: platform_judgment_success
+    request:
+      method: POST
+      url: /api/edb/data/resource/platform/judgment
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceId: ${platform_resource_id}
+        dbResourceIdentityCode: ${platform_resource_identity_code}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 数据资源管理-平台资源列表全筛选字段成功
+  id: data_resource_platform_list_all_filters_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: platform_list_all_filters
+    id: platform_list_all_filters
+    request:
+      method: POST
+      url: /api/edb/data/resource/platform/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据资源管理-权限模板列表全筛选字段成功
+  id: data_resource_platform_template_all_filters_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: platform_template_all_filters
+    id: platform_template_all_filters
+    request:
+      method: POST
+      url: /api/edb/data/resource/platform/template
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: ${DATA_RESOURCE_NAME}
+        creatorName: ${DATA_RESOURCE_HOLDER_NAME}
+        receiverName: ${DATA_RESOURCE_HOLDER_NAME}
+        applyDisplayStatus: 1
+        pageNum: 1
+        pageSize: 10
+        deliveryMethod: API_CALL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+    - target: body
+      expression: $.data.data
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.dbResourceIdentityCode
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.queryResourceDetail
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].assigneeDeptName
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].assigneeId
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].assigneeName
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].candidate
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].category
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].certType
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].comment
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].createTime
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].duration
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].finishTime
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].formKey
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].id
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].name
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].owner
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].processInstanceId
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].startTime
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].status
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList[0].taskDefinitionKey
+      operator: is_not_null
+- name: 数据资源管理-数据预览覆盖全部请求字段成功
+  id: data_resource_preview_all_fields_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_connected_mysql_datasource
+    id: setup_query_connected_mysql_datasource
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: mysql_datasource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: mysql_datasource_name
+      type: jsonpath
+      expression: $.data.list[0].name
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: CONNECTED
+      level: warning
+  steps:
+  - name: preview_all_fields
+    id: preview_all_fields
+    request:
+      method: POST
+      url: /api/edb/data/resource/preview
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        datasourceId: ${mysql_datasource_id}
+        resourceType: MYSQL
+        tableName: bus_project
+        filePath: /data/demo.csv
+        fileEncoding: 1
+        delimiters: 1
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 数据资源管理-表字段接口覆盖全部请求字段成功
+  id: data_resource_table_fields_all_fields_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_connected_mysql_datasource
+    id: setup_query_connected_mysql_datasource
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: mysql_datasource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: mysql_datasource_name
+      type: jsonpath
+      expression: $.data.list[0].name
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: CONNECTED
+      level: warning
+  steps:
+  - name: table_fields_all_fields
+    id: table_fields_all_fields
+    request:
+      method: POST
+      url: /api/edb/data/resource/table/fields
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        datasourceId: ${mysql_datasource_id}
+        resourceType: MYSQL
+        tableName: bus_project
+        filePath: /data/demo.csv
+        fileEncoding: 1
+        delimiters: 1
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].columnName
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].columnType
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].description
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].nullable
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].primaryKey
+      operator: is_not_null
+- name: 数据资源管理-数据源表联动响应字段完整性
+  id: data_resource_tables_response_fields_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_connected_mysql_datasource
+    id: setup_query_connected_mysql_datasource
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: mysql_datasource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: mysql_datasource_name
+      type: jsonpath
+      expression: $.data.list[0].name
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: CONNECTED
+      level: warning
+  steps:
+  - name: tables_response_fields
+    id: tables_response_fields
+    request:
+      method: GET
+      url: /api/edb/data/resource/tables/${mysql_datasource_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].tableName
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].tableComment
+      operator: is_not_null
+- name: 数据资源管理-上下架资源列表全筛选字段成功
+  id: data_resource_shelf_list_all_filters_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: shelf_list_all_filters
+    id: shelf_list_all_filters
+    request:
+      method: POST
+      url: /api/edb/data/resource/shelf/resource/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据资源管理-上下架记录详情响应字段完整性
+  id: data_resource_shelf_info_response_fields_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_shelf_apply_no_for_detail
+    id: setup_query_shelf_apply_no_for_detail
+    request:
+      method: POST
+      url: /api/edb/data/resource/shelf/resource/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: publish_apply_no
+      type: jsonpath
+      expression: $.data.list[0].publishApplyNo
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].publishApplyNo
+      operator: is_not_null
+  steps:
+  - name: shelf_info_response_fields
+    id: shelf_info_response_fields
+    request:
+      method: GET
+      url: /api/edb/data/resource/shelf/resource/info/${publish_apply_no}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+    - target: body
+      expression: $.data.data
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.publishApplyNo
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.dbResourceIdentityCode
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.resourceId
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.processInstanceId
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.queryResourceDetail
+      operator: is_not_null
+    - target: body
+      expression: $.data.data.flowTaskDtoList
+      operator: is_not_null
+- name: 数据资源管理-查询单条数据覆盖全部请求字段成功
+  id: data_resource_single_data_all_fields_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_api_datasource
+    id: setup_query_api_datasource
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: API
+        name: ds_api_doc_api_20260526172830
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: api_datasource_id
+      type: jsonpath
+      expression: $.data.list[?name=ds_api_doc_api_20260526172830].id
+    - name: api_datasource_name
+      type: jsonpath
+      expression: $.data.list[?name=ds_api_doc_api_20260526172830].name
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[?name=ds_api_doc_api_20260526172830].id
+      operator: is_not_null
+  steps:
+  - name: single_data_all_fields
+    id: single_data_all_fields
+    request:
+      method: POST
+      url: /api/edb/data/resource/single/data
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        edbDatasourceId: ${api_datasource_id}
+        resourceName: api_doc_single_data
+        requestMethod: GET
+        requestUrl: https://newips.netnotary.cn/shimakaze/notary/name
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 数据资源管理-数据资源申请列表全筛选字段成功
+  id: data_resource_usage_apply_list_all_filters_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: usage_apply_list_all_filters
+    id: usage_apply_list_all_filters
+    request:
+      method: POST
+      url: /api/edb/data/resource/usage/apply/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: ${DATA_RESOURCE_NAME}
+        creatorName: ${DATA_RESOURCE_HOLDER_NAME}
+        receiverName: ${DATA_RESOURCE_HOLDER_NAME}
+        applyDisplayStatus: 1
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].actions
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].applicationDescription
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].applicationStatus
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].applicationStatusText
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].appliedAt
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].contractId
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].subjectName
+      operator: is_not_null
+- name: 数据资源管理-数据资源申请详情响应字段完整性
+  id: data_resource_usage_apply_detail_response_fields_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: usage_apply_detail_response_fields
+    id: usage_apply_detail_response_fields
+    request:
+      method: GET
+      url: /api/edb/data/resource/usage/apply/list/${CONTRACT_ID}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+    - target: body
+      expression: $.data.name
+      operator: is_not_null
+    - target: body
+      expression: $.data.platformRegisterNo
+      operator: is_not_null
+    - target: body
+      expression: $.data.creatorName
+      operator: is_not_null
+    - target: body
+      expression: $.data.receiverName
+      operator: is_not_null
+    - target: body
+      expression: $.data.applicationDescription
+      operator: is_not_null
+    - target: body
+      expression: $.data.applyTime
+      operator: is_not_null
+- name: 数据资源管理-校验资源名称携带ID成功
+  id: data_resource_verify_name_with_id_success
+  tags:
+  - data-resource
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_data_resource_for_detail
+    id: setup_query_data_resource_for_detail
+    request:
+      method: POST
+      url: /api/edb/data/resource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: data_resource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: data_resource_name
+      type: jsonpath
+      expression: $.data.list[0].resourceName
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - target: body
+      expression: $.data.list[0].resourceName
+      operator: is_not_null
+  steps:
+  - name: verify_resource_name_with_id
+    id: verify_resource_name_with_id
+    request:
+      method: POST
+      url: /api/edb/data/resource/verify/resourceName
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        id: ${data_resource_id}
+        resourceName: ${data_resource_name}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null

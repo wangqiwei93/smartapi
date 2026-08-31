@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   FileText,
+  Folder,
   Play,
   Eye,
   Trash2,
@@ -9,8 +11,10 @@ import {
   CheckCircle2,
   XCircle,
   X,
+  Plus,
+  Pencil,
 } from 'lucide-react';
-import { casesApi, executionApi } from '../api/client';
+import { casesApi, executionApi, environmentsApi } from '../api/client';
 
 interface CaseItem {
   file: string;
@@ -32,11 +36,17 @@ interface CaseDetail {
 
 export default function Cases() {
   const [cases, setCases] = useState<CaseItem[]>([]);
+  const [directories, setDirectories] = useState<string[]>([]);
+  const [envs, setEnvs] = useState<{ file: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedTag, setSelectedTag] = useState('');
+  const [selectedDir, setSelectedDir] = useState('');
+  const [selectedFile, setSelectedFile] = useState('');
+  const [selectedEnv, setSelectedEnv] = useState('');
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [showDetail, setShowDetail] = useState(false);
+  const navigate = useNavigate();
   const [running, setRunning] = useState<string | null>(null);
   const [runResult, setRunResult] = useState<any>(null);
 
@@ -44,15 +54,25 @@ export default function Cases() {
     setLoading(true);
     const params: any = {};
     if (selectedTag) params.tags = selectedTag;
-    casesApi.list(params).then((res) => {
-      setCases(res.data.cases || []);
+    if (selectedDir) params.directory = selectedDir;
+    if (selectedFile) params.filename = selectedFile;
+    Promise.all([
+      casesApi.list(params),
+      casesApi.directories(),
+      environmentsApi.list(),
+    ]).then(([casesRes, dirsRes, envsRes]) => {
+      setCases(casesRes.data.cases || []);
+      setDirectories(dirsRes.data.directories || []);
+      setEnvs(envsRes.data.environments || []);
       setLoading(false);
     }).catch(() => setLoading(false));
   };
 
-  useEffect(() => { loadCases(); }, [selectedTag]);
+  useEffect(() => { loadCases(); }, [selectedTag, selectedDir, selectedFile]);
 
   const allTags = [...new Set(cases.flatMap((c) => c.tags))];
+  // 当前目录下的 yaml 文件列表（用于文件级筛选）
+  const filesInDir = [...new Set(cases.map((c) => c.file))].sort();
 
   const filtered = cases.filter(
     (c) =>
@@ -71,7 +91,7 @@ export default function Cases() {
   const runCase = (file: string) => {
     setRunning(file);
     setRunResult(null);
-    executionApi.runSync({ file }).then((res) => {
+    executionApi.runSync({ file, environment: selectedEnv || undefined }).then((res) => {
       setRunResult(res.data);
       setRunning(null);
     }).catch((err) => {
@@ -98,6 +118,13 @@ export default function Cases() {
           <h1 className="text-2xl font-bold text-gray-900">用例管理</h1>
           <p className="text-gray-500 mt-1">管理 YAML/JSON 声明式测试用例</p>
         </div>
+        <button
+          onClick={() => navigate('/cases/editor?new=1')}
+          className="px-4 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2"
+        >
+          <Plus className="w-4 h-4" />
+          新建用例
+        </button>
       </div>
 
       {/* 筛选栏 */}
@@ -113,6 +140,34 @@ export default function Cases() {
           />
         </div>
         <div className="flex items-center gap-2">
+          <Folder className="w-4 h-4 text-gray-400" />
+          <select
+            value={selectedDir}
+            onChange={(e) => { setSelectedDir(e.target.value); setSelectedFile(''); }}
+            className="px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            title="按项目目录查询"
+          >
+            <option value="">全部目录</option>
+            {directories.map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <FileText className="w-4 h-4 text-gray-400" />
+          <select
+            value={selectedFile}
+            onChange={(e) => setSelectedFile(e.target.value)}
+            className="px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            title="按 yaml 文件筛选"
+          >
+            <option value="">全部文件</option>
+            {filesInDir.map((f) => (
+              <option key={f} value={f}>{f}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
           <Tag className="w-4 h-4 text-gray-400" />
           <select
             value={selectedTag}
@@ -122,6 +177,19 @@ export default function Cases() {
             <option value="">全部标签</option>
             {allTags.map((t) => (
               <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-gray-400 font-medium">环境</span>
+          <select
+            value={selectedEnv}
+            onChange={(e) => setSelectedEnv(e.target.value)}
+            className="px-3 py-2.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="">默认</option>
+            {envs.map((env) => (
+              <option key={env.file} value={env.name}>{env.name}</option>
             ))}
           </select>
         </div>
@@ -221,9 +289,21 @@ export default function Cases() {
               <h3 className="font-semibold text-gray-900">
                 {runResult ? '执行结果' : '用例详情'}
               </h3>
-              <button onClick={() => { setShowDetail(false); setRunResult(null); }} className="p-1 hover:bg-gray-100 rounded-lg">
-                <X className="w-5 h-5 text-gray-400" />
-              </button>
+              <div className="flex items-center gap-2">
+                {detail && showDetail && !runResult && (
+                  <button
+                    onClick={() => navigate(`/cases/editor?file=${encodeURIComponent(detail.file)}`)}
+                    className="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-lg text-xs font-medium hover:bg-indigo-100 transition-colors flex items-center gap-1.5"
+                    title="在编辑器中打开"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    编辑
+                  </button>
+                )}
+                <button onClick={() => { setShowDetail(false); setRunResult(null); }} className="p-1 hover:bg-gray-100 rounded-lg">
+                  <X className="w-5 h-5 text-gray-400" />
+                </button>
+              </div>
             </div>
             <div className="p-6 overflow-auto max-h-[calc(80vh-4rem)]">
               {runResult && (

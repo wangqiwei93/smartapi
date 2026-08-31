@@ -1,4 +1,4 @@
-"""安全模块 - 敏感信息加密存储"""
+"""安全模块 - 敏感信息加密存储与 AES 请求体加密"""
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any, Optional
 
 from cryptography.fernet import Fernet
-from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import hashes, padding
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from loguru import logger
 
@@ -154,6 +155,31 @@ class SecretManager:
         if isinstance(data, dict):
             return self.process_dict(data, mode="decrypt")
         return data
+
+
+def aes_cbc_encrypt(plaintext: str, key: str, iv: str) -> str:
+    """AES-128-CBC + PKCS7 加密（与前端 crypto chunk 一致），返回 Base64 密文
+
+    用于 shuqin data-bridge 平台 edb 接口的 paramStr 整请求体加密。
+    key/iv 必须为 16 字节。
+    """
+    if not key or not iv:
+        raise ValueError("AES 加密需要提供 16 字节的 key 和 iv（变量 encrypt_key / encrypt_iv）")
+    padder = padding.PKCS7(128).padder()
+    data = padder.update(plaintext.encode("utf-8")) + padder.finalize()
+    encryptor = Cipher(algorithms.AES(key.encode("utf-8")), modes.CBC(iv.encode("utf-8"))).encryptor()
+    return base64.b64encode(encryptor.update(data) + encryptor.finalize()).decode("utf-8")
+
+
+def aes_cbc_decrypt(ciphertext: str, key: str, iv: str) -> str:
+    """AES-128-CBC + PKCS7 解密，返回明文"""
+    if not key or not iv:
+        raise ValueError("AES 解密需要提供 16 字节的 key 和 iv（变量 encrypt_key / encrypt_iv）")
+    raw = base64.b64decode(ciphertext)
+    decryptor = Cipher(algorithms.AES(key.encode("utf-8")), modes.CBC(iv.encode("utf-8"))).decryptor()
+    data = decryptor.update(raw) + decryptor.finalize()
+    unpadder = padding.PKCS7(128).unpadder()
+    return (unpadder.update(data) + unpadder.finalize()).decode("utf-8")
 
 
 # 全局实例

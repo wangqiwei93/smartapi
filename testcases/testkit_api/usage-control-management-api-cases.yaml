@@ -1,0 +1,681 @@
+# 由 testkit_bridge_api/cases/usage-control-management-api-cases.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: USAGE_CONTROL_SEARCHWORD
+# 原 on_failure: continue 的用例: 数据使用控制-规则列表查询成功 | 数据使用控制-规则列表关键字查询成功 | 数据使用控制-规则列表分页大小超过上限提示校验 | 数据使用控制-规则列表status字段文档差异验证 | 数据使用控制-规则列表关键字注入字符安全处理 | 数据使用控制-规则列表XSS样式关键字安全处理 | 数据使用控制-规则详情查询成功 | 数据使用控制-不存在规则详情校验 | 数据使用控制-规则详情ID类型非法校验 | 数据使用控制-拦截日志查询成功 | 数据使用控制-拦截日志时间范围查询成功 | 数据使用控制-拦截日志分页大小超过上限校验 | 数据使用控制-拦截日志时间格式非法校验 | 数据使用控制-拦截日志开始时间晚于结束时间校验 | 数据使用控制-旧版拦截日志路径差异验证
+name: usage-control-management-api-cases
+description: 由 testkit_bridge_api/cases/usage-control-management-api-cases.yaml 自动转换为 smartapi 格式
+tags:
+- usage-control
+- rule-list
+- smoke
+- filter
+- negative
+- boundary
+- contract-drift
+- security
+- rule-detail
+- param-validation
+- intercept-log
+test_cases:
+- name: 数据使用控制-规则列表查询成功
+  id: usage_control_rule_list_success
+  tags:
+  - usage-control
+  - rule-list
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询使用控制规则列表
+    id: 查询使用控制规则列表
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据使用控制-规则列表关键字查询成功
+  id: usage_control_rule_list_search_success
+  tags:
+  - usage-control
+  - rule-list
+  - filter
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用关键字查询使用控制规则
+    id: 使用关键字查询使用控制规则
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        searchword: ${USAGE_CONTROL_SEARCHWORD}
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据使用控制-规则列表分页大小超过上限提示校验
+  id: usage_control_rule_list_page_size_over_100_clamped
+  tags:
+  - usage-control
+  - rule-list
+  - negative
+  - boundary
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用超过100的pageSize查询规则
+    id: 使用超过100的pageSize查询规则
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 101
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 500
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.message
+      expected: 每页条数最大为100
+      level: warning
+- name: 数据使用控制-规则列表status字段文档差异验证
+  id: usage_control_rule_list_status_field_ignored_by_backend
+  tags:
+  - usage-control
+  - rule-list
+  - contract-drift
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 携带源码未声明的status字段查询规则
+    id: 携带源码未声明的status字段查询规则
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        status: 1
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+- name: 数据使用控制-规则列表关键字注入字符安全处理
+  id: usage_control_rule_list_keyword_injection_safe
+  tags:
+  - usage-control
+  - rule-list
+  - security
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用SQL注入样式关键字查询规则
+    id: 使用SQL注入样式关键字查询规则
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        searchword: ''' OR ''1''=''1'
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+- name: 数据使用控制-规则列表XSS样式关键字安全处理
+  id: usage_control_rule_list_xss_keyword_safe
+  tags:
+  - usage-control
+  - rule-list
+  - security
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用脚本标签样式关键字查询规则
+    id: 使用脚本标签样式关键字查询规则
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        searchword: <script>alert(1)</script>
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+- name: 数据使用控制-规则详情查询成功
+  id: usage_control_rule_detail_success
+  tags:
+  - usage-control
+  - rule-detail
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 先查询规则列表获取规则ID
+    id: 先查询规则列表获取规则ID
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: rule_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+  - name: 查询规则详情
+    id: 查询规则详情
+    request:
+      method: GET
+      url: /api/usage/control/rule/${rule_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - target: body
+      expression: $.data.ruleTypeText
+      operator: is_not_null
+- name: 数据使用控制-不存在规则详情校验
+  id: usage_control_rule_detail_not_found
+  tags:
+  - usage-control
+  - rule-detail
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询不存在的规则ID
+    id: 查询不存在的规则ID
+    request:
+      method: GET
+      url: /api/usage/control/rule/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据使用控制-规则详情ID类型非法校验
+  id: usage_control_rule_detail_invalid_id_type
+  tags:
+  - usage-control
+  - rule-detail
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用非数字规则ID查询详情
+    id: 使用非数字规则ID查询详情
+    request:
+      method: GET
+      url: /api/usage/control/rule/abc
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: ne
+      target: status_code
+      expected: 200
+      level: warning
+- name: 数据使用控制-拦截日志查询成功
+  id: usage_control_intercept_logs_success
+  tags:
+  - usage-control
+  - intercept-log
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 先查询规则列表获取合同ID
+    id: 先查询规则列表获取合同ID
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].contractId
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].contractId
+      operator: is_not_null
+  - name: 查询合约拦截日志
+    id: 查询合约拦截日志
+    request:
+      method: POST
+      url: /api/usage/control/rule/${contract_id}/intercept
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据使用控制-拦截日志时间范围查询成功
+  id: usage_control_intercept_logs_time_range_success
+  tags:
+  - usage-control
+  - intercept-log
+  - filter
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 先查询规则列表获取合同ID
+    id: 先查询规则列表获取合同ID
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].contractId
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].contractId
+      operator: is_not_null
+  - name: 按时间范围查询合约拦截日志
+    id: 按时间范围查询合约拦截日志
+    request:
+      method: POST
+      url: /api/usage/control/rule/${contract_id}/intercept
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        startTime: '2026-01-01 00:00:00'
+        endTime: '2026-12-31 23:59:59'
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据使用控制-拦截日志分页大小超过上限校验
+  id: usage_control_intercept_logs_page_size_over_100
+  tags:
+  - usage-control
+  - intercept-log
+  - negative
+  - boundary
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 先查询规则列表获取合同ID
+    id: 先查询规则列表获取合同ID
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].contractId
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].contractId
+      operator: is_not_null
+  - name: 使用超过100的pageSize查询拦截日志
+    id: 使用超过100的pageSize查询拦截日志
+    request:
+      method: POST
+      url: /api/usage/control/rule/${contract_id}/intercept
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 101
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据使用控制-拦截日志时间格式非法校验
+  id: usage_control_intercept_logs_invalid_time_format
+  tags:
+  - usage-control
+  - intercept-log
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 先查询规则列表获取合同ID
+    id: 先查询规则列表获取合同ID
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].contractId
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].contractId
+      operator: is_not_null
+  - name: 使用非法时间格式查询拦截日志
+    id: 使用非法时间格式查询拦截日志
+    request:
+      method: POST
+      url: /api/usage/control/rule/${contract_id}/intercept
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        startTime: 2026/01/01 00:00:00
+        endTime: 2026/01/31 23:59:59
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据使用控制-拦截日志开始时间晚于结束时间校验
+  id: usage_control_intercept_logs_start_after_end
+  tags:
+  - usage-control
+  - intercept-log
+  - negative
+  - boundary
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 先查询规则列表获取合同ID
+    id: 先查询规则列表获取合同ID
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].contractId
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].contractId
+      operator: is_not_null
+  - name: 使用反向时间范围查询拦截日志
+    id: 使用反向时间范围查询拦截日志
+    request:
+      method: POST
+      url: /api/usage/control/rule/${contract_id}/intercept
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        startTime: '2026-01-31 23:59:59'
+        endTime: '2026-01-01 00:00:00'
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据使用控制-旧版拦截日志路径差异验证
+  id: usage_control_intercept_logs_old_openapi_path_not_found
+  tags:
+  - usage-control
+  - intercept-log
+  - contract-drift
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 先查询规则列表获取合同ID
+    id: 先查询规则列表获取合同ID
+    request:
+      method: POST
+      url: /api/usage/control/rule
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: contract_id
+      type: jsonpath
+      expression: $.data.list[0].contractId
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].contractId
+      operator: is_not_null
+  - name: 请求OpenAPI旧路径
+    id: 请求OpenAPI旧路径
+    request:
+      method: POST
+      url: /api/usage/control/rule/intercept
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        contractId: ${contract_id}
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: ne
+      target: status_code
+      expected: 200
+      level: warning

@@ -1,0 +1,515 @@
+# 由 testkit_bridge_api/cases/mysql-datasource-status-flow.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: MYSQL_PASSWORD
+# 原 on_failure: continue 的用例: 停用数据源不可被数据资源使用 | 不存在的数据源断开失败
+name: mysql-datasource-status-flow
+description: 由 testkit_bridge_api/cases/mysql-datasource-status-flow.yaml 自动转换为 smartapi 格式
+tags:
+- smoke
+- datasource
+- mysql
+- status
+- disconnect
+- flow
+- data-resource
+- negative
+- reconnect
+test_cases:
+- name: 数据源状态流转-启用到停用成功
+  id: mysql_datasource_connected_to_disconnected_flow_success
+  tags:
+  - smoke
+  - datasource
+  - mysql
+  - status
+  - disconnect
+  - flow
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: query_connected_datasource
+    id: query_connected_datasource
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: datasource_name
+      type: jsonpath
+      expression: $.data.list[0].name
+    - name: query_connected_datasource_data_list_0_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: query_connected_datasource_data_list_0_name
+      type: jsonpath
+      expression: $.data.list[0].name
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: CONNECTED
+  - name: disconnect_datasource
+    id: disconnect_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${query_connected_datasource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${query_connected_datasource_data_list_0_id}
+    - operator: eq
+      target: body
+      expression: $.data.status
+      expected: DISCONNECTED
+    - target: body
+      expression: $.data.disconnectedAt
+      operator: is_not_null
+  - name: get_datasource_detail_after_disconnect
+    id: get_datasource_detail_after_disconnect
+    request:
+      method: GET
+      url: /api/edb/datasource/${query_connected_datasource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${query_connected_datasource_data_list_0_id}
+    - operator: eq
+      target: body
+      expression: $.data.status
+      expected: 0
+  - name: query_disconnected_datasource_in_get_list
+    id: query_disconnected_datasource_in_get_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL
+        name: ${query_connected_datasource_data_list_0_name}
+        status: DISCONNECTED
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: DISCONNECTED
+  - name: query_disconnected_datasource_in_page
+    id: query_disconnected_datasource_in_page
+    request:
+      method: POST
+      url: /api/edb/datasource/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        type: MYSQL
+        name: ${query_connected_datasource_data_list_0_name}
+        status: 0
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: 0
+  - name: disconnected_datasource_not_in_resource_available_list
+    id: disconnected_datasource_not_in_resource_available_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        pageNum: 1
+        pageSize: 999
+        type: MYSQL
+        status: CONNECTED
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: not_contains
+      target: body
+      expression: $.data.list
+      expected: ${query_connected_datasource_data_list_0_name}
+- name: 停用数据源不可被数据资源使用
+  id: mysql_datasource_disconnected_tables_unavailable
+  tags:
+  - datasource
+  - mysql
+  - status
+  - data-resource
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_disconnected_datasource - 查询停用状态的 MySQL 数据源，提取待重新连接的数据源 ID 和名称
+    id: setup_query_disconnected_datasource
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL
+        status: DISCONNECTED
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: datasource_name
+      type: jsonpath
+      expression: $.data.list[0].name
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: DISCONNECTED
+      level: warning
+  steps:
+  - name: disconnected_datasource_not_in_resource_available_list
+    id: disconnected_datasource_not_in_resource_available_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        pageNum: 1
+        pageSize: 999
+        type: MYSQL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data.list
+      expected: ${datasource_name}
+      level: warning
+- name: 数据源状态流转-停用到启用成功
+  id: mysql_datasource_disconnected_to_connected_flow_success
+  tags:
+  - smoke
+  - datasource
+  - mysql
+  - status
+  - reconnect
+  - flow
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: query_disconnected_datasource - 查询停用状态的 MySQL 数据源，提取待重新连接的数据源 ID 和名称
+    id: query_disconnected_datasource
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL
+        status: DISCONNECTED
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: datasource_name
+      type: jsonpath
+      expression: $.data.list[0].name
+    - name: query_disconnected_datasource_data_list_0_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: query_disconnected_datasource_data_list_0_name
+      type: jsonpath
+      expression: $.data.list[0].name
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: DISCONNECTED
+  - name: get_disconnected_datasource_detail - 查询停用数据源详情，获取重新连接接口所需的完整 MySQL 连接参数
+    id: get_disconnected_datasource_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/${query_disconnected_datasource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${query_disconnected_datasource_data_list_0_id}
+    - operator: eq
+      target: body
+      expression: $.data.status
+      expected: 0
+    - target: body
+      expression: $.data.host
+      operator: is_not_null
+    - target: body
+      expression: $.data.port
+      operator: is_not_null
+    - target: body
+      expression: $.data.databaseName
+      operator: is_not_null
+    - target: body
+      expression: $.data.username
+      operator: is_not_null
+    extract:
+    - name: get_disconnected_datasource_detail_data_id
+      type: jsonpath
+      expression: $.data.id
+    - name: get_disconnected_datasource_detail_data_name
+      type: jsonpath
+      expression: $.data.name
+    - name: get_disconnected_datasource_detail_data_host
+      type: jsonpath
+      expression: $.data.host
+    - name: get_disconnected_datasource_detail_data_port
+      type: jsonpath
+      expression: $.data.port
+    - name: get_disconnected_datasource_detail_data_databaseName
+      type: jsonpath
+      expression: $.data.databaseName
+    - name: get_disconnected_datasource_detail_data_username
+      type: jsonpath
+      expression: $.data.username
+  - name: reconnect_mysql_datasource - 使用详情字段和明文密码调用测试/重新连接接口，触发数据源从停用变为启用
+    id: reconnect_mysql_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          id: ${get_disconnected_datasource_detail_data_id}
+          name: ${get_disconnected_datasource_detail_data_name}
+          type: MYSQL
+          host: ${get_disconnected_datasource_detail_data_host}
+          port: ${get_disconnected_datasource_detail_data_port}
+          database: ${get_disconnected_datasource_detail_data_databaseName}
+          databaseName: ${get_disconnected_datasource_detail_data_databaseName}
+          username: ${get_disconnected_datasource_detail_data_username}
+          password: ${MYSQL_PASSWORD}
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+  - name: get_datasource_detail_after_reconnect - 重新查询数据源详情，确认连接成功后库内状态已变为启用
+    id: get_datasource_detail_after_reconnect
+    request:
+      method: GET
+      url: /api/edb/datasource/${query_disconnected_datasource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${query_disconnected_datasource_data_list_0_id}
+    - operator: eq
+      target: body
+      expression: $.data.status
+      expected: 1
+  - name: query_connected_datasource_in_get_list - 按名称查询启用状态 MySQL 数据源列表，确认该数据源已回到启用列表
+    id: query_connected_datasource_in_get_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL
+        name: ${query_disconnected_datasource_data_list_0_name}
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: CONNECTED
+  - name: connected_datasource_in_resource_available_list - 查询数据资源可用 MySQL 数据源列表，确认重新启用后的数据源可被数据资源使用
+    id: connected_datasource_in_resource_available_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        pageNum: 1
+        pageSize: 999
+        type: MYSQL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: contains
+      target: body
+      expression: $.data.list
+      expected: ${query_disconnected_datasource_data_list_0_name}
+- name: 不存在的数据源断开失败
+  id: mysql_datasource_disconnect_not_exist_fail
+  tags:
+  - datasource
+  - mysql
+  - status
+  - disconnect
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: disconnect_not_exist_datasource
+    id: disconnect_not_exist_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning

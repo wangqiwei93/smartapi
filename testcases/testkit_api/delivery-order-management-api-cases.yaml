@@ -1,0 +1,665 @@
+# 由 testkit_bridge_api/cases/delivery-order-management-api-cases.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: DATA_SANDBOX_DELIVERY_NO, DELIVERY_ORDER_CONTRACT_ID, DELIVERY_ORDER_NO, PRIVACY_COMPUTE_ASSERT_TOKEN, PRIVACY_COMPUTE_DELIVERY_NO
+# 原 on_failure: continue 的用例: 交付订单-购买方订单列表查询成功 | 交付订单-提供方订单列表查询成功 | 交付订单-列表组合条件筛选成功 | 交付订单-列表分页大小超过上限自动收敛 | 交付订单-列表视图类型非法校验 | 交付订单-列表关键字注入字符安全处理 | 交付订单-订单详情查询成功 | 交付订单-不存在订单详情校验 | 交付订单-订单使用记录查询成功 | 交付订单-使用记录缺少订单号校验 | 交付订单-使用记录时间格式非法校验 | 交付订单-使用记录开始时间晚于结束时间校验 | 交付订单-进入可信空间成功 | 交付订单-隐私计算断言令牌生成成功 | 交付订单-隐私计算访问令牌生成成功 | 交付订单-交付数据同步触发成功 | 交付订单-进入可信空间缺少订单号校验 | 交付订单-隐私计算访问令牌缺少断言令牌校验
+name: delivery-order-management-api-cases
+description: 由 testkit_bridge_api/cases/delivery-order-management-api-cases.yaml 自动转换为 smartapi 格式
+tags:
+- delivery-order
+- order-list
+- smoke
+- filter
+- boundary
+- negative
+- param-validation
+- security
+- order-detail
+- usage-list
+- enter-space
+- openapi-only
+- pending-source-confirmation
+- privacy-compute
+- sync-data
+test_cases:
+- name: 交付订单-购买方订单列表查询成功
+  id: delivery_order_list_consumer_success
+  tags:
+  - delivery-order
+  - order-list
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询购买方交付订单列表
+    id: 查询购买方交付订单列表
+    request:
+      method: POST
+      url: /api/delivery/order/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        viewType: CONSUMER
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 交付订单-提供方订单列表查询成功
+  id: delivery_order_list_provider_success
+  tags:
+  - delivery-order
+  - order-list
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询提供方交付订单列表
+    id: 查询提供方交付订单列表
+    request:
+      method: POST
+      url: /api/delivery/order/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        viewType: PROVIDER
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 交付订单-列表组合条件筛选成功
+  id: delivery_order_list_filter_success
+  tags:
+  - delivery-order
+  - order-list
+  - filter
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用状态和关键字筛选订单
+    id: 使用状态和关键字筛选订单
+    request:
+      method: POST
+      url: /api/delivery/order/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        viewType: CONSUMER
+        contractId: ${DELIVERY_ORDER_CONTRACT_ID}
+        deliveryNo: ${DELIVERY_ORDER_NO}
+        status: 1
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 交付订单-列表分页大小超过上限自动收敛
+  id: delivery_order_list_page_size_over_100_clamped
+  tags:
+  - delivery-order
+  - order-list
+  - boundary
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用超过100的pageSize查询订单
+    id: 使用超过100的pageSize查询订单
+    request:
+      method: POST
+      url: /api/delivery/order/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        viewType: CONSUMER
+        pageNum: 1
+        pageSize: 101
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: lte
+      target: body
+      expression: $.data.pageSize
+      expected: 100
+      level: warning
+- name: 交付订单-列表视图类型非法校验
+  id: delivery_order_list_invalid_view_type
+  tags:
+  - delivery-order
+  - order-list
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用非法viewType查询订单
+    id: 使用非法viewType查询订单
+    request:
+      method: POST
+      url: /api/delivery/order/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        viewType: UNKNOWN
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 交付订单-列表关键字注入字符安全处理
+  id: delivery_order_list_keyword_injection_safe
+  tags:
+  - delivery-order
+  - order-list
+  - security
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用SQL注入样式订单号查询
+    id: 使用SQL注入样式订单号查询
+    request:
+      method: POST
+      url: /api/delivery/order/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        viewType: CONSUMER
+        deliveryNo: ''' OR ''1''=''1'
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+- name: 交付订单-订单详情查询成功
+  id: delivery_order_detail_success
+  tags:
+  - delivery-order
+  - order-detail
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 先查询订单列表获取交付订单号
+    id: 先查询订单列表获取交付订单号
+    request:
+      method: POST
+      url: /api/delivery/order/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        viewType: CONSUMER
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: delivery_no
+      type: jsonpath
+      expression: $.data.list[0].deliveryNo
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].deliveryNo
+      operator: is_not_null
+  - name: 查询交付订单详情
+    id: 查询交付订单详情
+    request:
+      method: GET
+      url: /api/delivery/order/detail/${delivery_no}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.deliveryNo
+      operator: is_not_null
+    - target: body
+      expression: $.data.contractId
+      operator: is_not_null
+- name: 交付订单-不存在订单详情校验
+  id: delivery_order_detail_not_found
+  tags:
+  - delivery-order
+  - order-detail
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 查询不存在的交付订单号
+    id: 查询不存在的交付订单号
+    request:
+      method: GET
+      url: /api/delivery/order/detail/DO-NOT-EXIST-999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 交付订单-订单使用记录查询成功
+  id: delivery_order_usage_list_success
+  tags:
+  - delivery-order
+  - usage-list
+  - smoke
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 先查询订单列表获取交付订单号
+    id: 先查询订单列表获取交付订单号
+    request:
+      method: POST
+      url: /api/delivery/order/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        viewType: CONSUMER
+        pageNum: 1
+        pageSize: 1
+    extract:
+    - name: delivery_no
+      type: jsonpath
+      expression: $.data.list[0].deliveryNo
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].deliveryNo
+      operator: is_not_null
+  - name: 查询订单使用记录
+    id: 查询订单使用记录
+    request:
+      method: POST
+      url: /api/delivery/order/usage/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        deliveryNo: ${delivery_no}
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 交付订单-使用记录缺少订单号校验
+  id: delivery_order_usage_list_missing_delivery_no
+  tags:
+  - delivery-order
+  - usage-list
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 不传deliveryNo查询使用记录
+    id: 不传deliveryNo查询使用记录
+    request:
+      method: POST
+      url: /api/delivery/order/usage/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 交付订单-使用记录时间格式非法校验
+  id: delivery_order_usage_list_invalid_time_format
+  tags:
+  - delivery-order
+  - usage-list
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用非法时间格式查询使用记录
+    id: 使用非法时间格式查询使用记录
+    request:
+      method: POST
+      url: /api/delivery/order/usage/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        deliveryNo: ${DELIVERY_ORDER_NO}
+        startTime: 2026/01/01 00:00:00
+        endTime: 2026/01/31 23:59:59
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 交付订单-使用记录开始时间晚于结束时间校验
+  id: delivery_order_usage_list_start_after_end
+  tags:
+  - delivery-order
+  - usage-list
+  - negative
+  - boundary
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 使用反向时间范围查询使用记录
+    id: 使用反向时间范围查询使用记录
+    request:
+      method: POST
+      url: /api/delivery/order/usage/list
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        deliveryNo: ${DELIVERY_ORDER_NO}
+        startTime: '2026-01-31 23:59:59'
+        endTime: '2026-01-01 00:00:00'
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 交付订单-进入可信空间成功
+  id: delivery_order_enter_space_success_openapi
+  tags:
+  - delivery-order
+  - enter-space
+  - openapi-only
+  - pending-source-confirmation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 进入数据沙箱可信空间
+    id: 进入数据沙箱可信空间
+    request:
+      method: POST
+      url: /api/delivery/order/enter-space
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        deliveryNo: ${DATA_SANDBOX_DELIVERY_NO}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 交付订单-隐私计算断言令牌生成成功
+  id: delivery_order_privacy_assert_token_success_openapi
+  tags:
+  - delivery-order
+  - privacy-compute
+  - openapi-only
+  - pending-source-confirmation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 生成隐私计算断言令牌
+    id: 生成隐私计算断言令牌
+    request:
+      method: POST
+      url: /api/delivery/order/privacy-compute/assert-token
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        deliveryNo: ${PRIVACY_COMPUTE_DELIVERY_NO}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 交付订单-隐私计算访问令牌生成成功
+  id: delivery_order_privacy_auth_token_success_openapi
+  tags:
+  - delivery-order
+  - privacy-compute
+  - openapi-only
+  - pending-source-confirmation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 生成隐私计算访问令牌
+    id: 生成隐私计算访问令牌
+    request:
+      method: POST
+      url: /api/delivery/order/privacy-compute/token
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        deliveryNo: ${PRIVACY_COMPUTE_DELIVERY_NO}
+        assertToken: ${PRIVACY_COMPUTE_ASSERT_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 交付订单-交付数据同步触发成功
+  id: delivery_order_sync_data_success_openapi
+  tags:
+  - delivery-order
+  - sync-data
+  - openapi-only
+  - pending-source-confirmation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 触发订单交付数据同步
+    id: 触发订单交付数据同步
+    request:
+      method: POST
+      url: /api/delivery/order/sync-data
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        deliveryNo: ${DELIVERY_ORDER_NO}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 交付订单-进入可信空间缺少订单号校验
+  id: delivery_order_enter_space_missing_delivery_no_openapi
+  tags:
+  - delivery-order
+  - enter-space
+  - openapi-only
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 不传deliveryNo进入可信空间
+    id: 不传deliveryNo进入可信空间
+    request:
+      method: POST
+      url: /api/delivery/order/enter-space
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 交付订单-隐私计算访问令牌缺少断言令牌校验
+  id: delivery_order_privacy_token_missing_assert_token_openapi
+  tags:
+  - delivery-order
+  - privacy-compute
+  - openapi-only
+  - negative
+  - param-validation
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 不传assertToken生成访问令牌
+    id: 不传assertToken生成访问令牌
+    request:
+      method: POST
+      url: /api/delivery/order/privacy-compute/token
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        deliveryNo: ${PRIVACY_COMPUTE_DELIVERY_NO}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning

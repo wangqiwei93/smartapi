@@ -1,0 +1,6 @@
+users:
+  admin:
+    password: scrypt$62aec6bed2f9bb83feb35642df85346c$7fad8272cbd62ff716535637c5397430059fda76b9f03e31449f32f0a9ec3747
+    role: admin
+    auth_version: 0
+    created_at: '2026-08-27 15:05:19'

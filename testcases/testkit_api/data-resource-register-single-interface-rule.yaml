@@ -1,0 +1,710 @@
+# 由 testkit_bridge_api/cases/data-resource-register-single-interface-rule.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: DATA_RESOURCE_CONTACT, DATA_RESOURCE_CONTACT_MOBILE, DATA_RESOURCE_HOLDER_IDENTIFIER, DATA_RESOURCE_HOLDER_NAME, DATA_RESOURCE_ID, DATA_RESOURCE_INDUSTRY_NAME, DATA_RESOURCE_NAME
+# 原 on_failure: continue 的用例: 数据资源登记-必填字段完整提交成功 | 数据资源登记-缺少资源ID失败 | 数据资源登记-行业分类非法失败 | 数据资源登记-根据资源ID获取登记信息成功 | 数据资源登记-查询登记历史记录成功 | 数据资源登记-分页筛选登记列表成功 | 数据资源登记-查询登记详情成功 | 数据资源登记-按资源名称分页筛选成功 | 数据资源登记-根据资源ID响应字段完整性 | 数据资源登记-历史记录响应字段完整性 | 数据资源登记-字段规则非法组合失败
+name: data-resource-register-single-interface-rule
+description: 由 testkit_bridge_api/cases/data-resource-register-single-interface-rule.yaml 自动转换为 smartapi 格式
+tags:
+- data-resource-register
+- single-api
+- rule
+- positive
+- negative
+test_cases:
+- name: 数据资源登记-必填字段完整提交成功
+  id: data_resource_register_add_required_fields_success
+  tags:
+  - data-resource-register
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_unregistered_data_resource_for_register
+    id: setup_query_unregistered_data_resource_for_register
+    request:
+      method: POST
+      url: /api/edb/data/resource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        registrationStatus: 0
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: register_data_resource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+  steps:
+  - name: register_add_success
+    id: register_add_success
+    request:
+      method: POST
+      url: /api/edb/data/resource/register/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        dataResourceId: ${register_data_resource_id}
+        industryName: ${DATA_RESOURCE_INDUSTRY_NAME}
+        resourceFormat: 1
+        deliveryMethods:
+        - API_CALL
+        resourceSummary: 单接口规则用例登记资源摘要
+        holderName: ${DATA_RESOURCE_HOLDER_NAME}
+        holderIdentifier: ${DATA_RESOURCE_HOLDER_IDENTIFIER}
+        contact: ${DATA_RESOURCE_CONTACT}
+        contactMobile: ${DATA_RESOURCE_CONTACT_MOBILE}
+        dataSource: 1
+        privacyProtection: 1
+        version: '1.0'
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源登记-缺少资源ID失败
+  id: data_resource_register_add_missing_data_resource_id_fail
+  tags:
+  - data-resource-register
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: register_add_missing_data_resource_id
+    id: register_add_missing_data_resource_id
+    request:
+      method: POST
+      url: /api/edb/data/resource/register/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        industryName: A
+        resourceFormat: 1
+        deliveryMethods:
+        - API_CALL
+        resourceSummary: 缺少资源ID
+        holderName: 自动化测试持有方
+        holderIdentifier: AUTO_TEST_HOLDER_001
+        contact: 自动化测试
+        contactMobile: '16666666666'
+        dataSource: 1
+        privacyProtection: 1
+        version: '1.0'
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源登记-行业分类非法失败
+  id: data_resource_register_add_invalid_industry_fail
+  tags:
+  - data-resource-register
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: register_add_invalid_industry
+    id: register_add_invalid_industry
+    request:
+      method: POST
+      url: /api/edb/data/resource/register/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        dataResourceId: ${DATA_RESOURCE_ID}
+        industryName: Z
+        resourceFormat: 1
+        deliveryMethods:
+        - API_CALL
+        resourceSummary: 行业分类非法
+        holderName: 自动化测试持有方
+        holderIdentifier: AUTO_TEST_HOLDER_001
+        contact: 自动化测试
+        contactMobile: '16666666666'
+        dataSource: 1
+        privacyProtection: 1
+        version: '1.0'
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源登记-根据资源ID获取登记信息成功
+  id: data_resource_register_by_resource_id_success
+  tags:
+  - data-resource-register
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_registered_resource_for_detail
+    id: setup_query_registered_resource_for_detail
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        registerStatus: 1
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: registered_data_resource_id
+      type: jsonpath
+      expression: $.data.records[0].dataResourceId
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.records[0].dataResourceId
+      operator: is_not_null
+  steps:
+  - name: register_by_resource_id
+    id: register_by_resource_id
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/byResourceId/${registered_data_resource_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据资源登记-查询登记历史记录成功
+  id: data_resource_register_history_success
+  tags:
+  - data-resource-register
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_registered_resource_for_detail
+    id: setup_query_registered_resource_for_detail
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        registerStatus: 1
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: registered_data_resource_id
+      type: jsonpath
+      expression: $.data.records[0].dataResourceId
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.records[0].dataResourceId
+      operator: is_not_null
+  steps:
+  - name: register_history
+    id: register_history
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/history/${registered_data_resource_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 数据资源登记-分页筛选登记列表成功
+  id: data_resource_register_page_filter_success
+  tags:
+  - data-resource-register
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: register_page_filter
+    id: register_page_filter
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        registerStatus: 1
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据资源登记-查询登记详情成功
+  id: data_resource_register_detail_success
+  tags:
+  - data-resource-register
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_registered_resource_for_detail
+    id: setup_query_registered_resource_for_detail
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        registerStatus: 1
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: registered_data_resource_id
+      type: jsonpath
+      expression: $.data.records[0].dataResourceId
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.records[0].dataResourceId
+      operator: is_not_null
+  steps:
+  - name: register_detail
+    id: register_detail
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/${registered_data_resource_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceName
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceType
+      operator: is_not_null
+    - target: body
+      expression: $.data.industryName
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceFormat
+      operator: is_not_null
+    - target: body
+      expression: $.data.deliveryMethods
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceSummary
+      operator: is_not_null
+    - target: body
+      expression: $.data.holderIdentifier
+      operator: is_not_null
+    - target: body
+      expression: $.data.holderName
+      operator: is_not_null
+    - target: body
+      expression: $.data.contact
+      operator: is_not_null
+    - target: body
+      expression: $.data.contactMobile
+      operator: is_not_null
+    - target: body
+      expression: $.data.dataSource
+      operator: is_not_null
+    - target: body
+      expression: $.data.privacyProtection
+      operator: is_not_null
+    - target: body
+      expression: $.data.registerStatus
+      operator: is_not_null
+    - target: body
+      expression: $.data.registerTime
+      operator: is_not_null
+    - target: body
+      expression: $.data.platformRegisterNo
+      operator: is_not_null
+    - target: body
+      expression: $.data.version
+      operator: is_not_null
+- name: 数据资源登记-按资源名称分页筛选成功
+  id: data_resource_register_page_resource_name_filter_success
+  tags:
+  - data-resource-register
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: register_page_resource_name_filter
+    id: register_page_resource_name_filter
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        resourceName: ${DATA_RESOURCE_NAME}
+        registerStatus: 1
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.current
+      operator: is_not_null
+    - target: body
+      expression: $.data.size
+      operator: is_not_null
+    - target: body
+      expression: $.data.total
+      operator: is_not_null
+    - target: body
+      expression: $.data.pages
+      operator: is_not_null
+    - target: body
+      expression: $.data.records
+      operator: is_not_null
+- name: 数据资源登记-根据资源ID响应字段完整性
+  id: data_resource_register_by_resource_id_response_fields_success
+  tags:
+  - data-resource-register
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_registered_resource_for_detail
+    id: setup_query_registered_resource_for_detail
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        registerStatus: 1
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: registered_data_resource_id
+      type: jsonpath
+      expression: $.data.records[0].dataResourceId
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.records[0].dataResourceId
+      operator: is_not_null
+  steps:
+  - name: register_by_resource_id_response_fields
+    id: register_by_resource_id_response_fields
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/byResourceId/${registered_data_resource_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - target: body
+      expression: $.data.dataResourceId
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceName
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceType
+      operator: is_not_null
+    - target: body
+      expression: $.data.industryName
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceFormat
+      operator: is_not_null
+    - target: body
+      expression: $.data.deliveryMethods
+      operator: is_not_null
+    - target: body
+      expression: $.data.resourceSummary
+      operator: is_not_null
+    - target: body
+      expression: $.data.holderIdentifier
+      operator: is_not_null
+    - target: body
+      expression: $.data.holderName
+      operator: is_not_null
+    - target: body
+      expression: $.data.contact
+      operator: is_not_null
+    - target: body
+      expression: $.data.contactMobile
+      operator: is_not_null
+    - target: body
+      expression: $.data.dataSource
+      operator: is_not_null
+    - target: body
+      expression: $.data.privacyProtection
+      operator: is_not_null
+    - target: body
+      expression: $.data.registerStatus
+      operator: is_not_null
+    - target: body
+      expression: $.data.platformRegisterNo
+      operator: is_not_null
+    - target: body
+      expression: $.data.version
+      operator: is_not_null
+- name: 数据资源登记-历史记录响应字段完整性
+  id: data_resource_register_history_response_fields_success
+  tags:
+  - data-resource-register
+  - single-api
+  - rule
+  - positive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  setup:
+  - name: query_registered_resource_for_detail
+    id: setup_query_registered_resource_for_detail
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        registerStatus: 1
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: registered_data_resource_id
+      type: jsonpath
+      expression: $.data.records[0].dataResourceId
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.records[0].dataResourceId
+      operator: is_not_null
+  steps:
+  - name: register_history_response_fields
+    id: register_history_response_fields
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/history/${registered_data_resource_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].id
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].resourceName
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].resourceType
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].industryName
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].resourceFormat
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].deliveryMethods
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].holderIdentifier
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].holderName
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].contact
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].contactMobile
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].dataSource
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].privacyProtection
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].registerStatus
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].version
+      operator: is_not_null
+- name: 数据资源登记-字段规则非法组合失败
+  id: data_resource_register_add_invalid_field_rules_fail
+  tags:
+  - data-resource-register
+  - single-api
+  - rule
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: register_add_invalid_field_rules
+    id: register_add_invalid_field_rules
+    request:
+      method: POST
+      url: /api/edb/data/resource/register/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        dataResourceId: ${register_data_resource_id}
+        industryName: AA
+        resourceFormat: 99
+        deliveryMethods: []
+        resourceSummary: ''
+        holderName: ''
+        holderIdentifier: ''
+        contact: ''
+        contactMobile: abc
+        dataSource: 99
+        privacyProtection: 99
+        version: v1
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning

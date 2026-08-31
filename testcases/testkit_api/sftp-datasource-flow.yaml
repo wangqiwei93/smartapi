@@ -1,0 +1,210 @@
+# 由 testkit_bridge_api/cases/sftp-datasource-flow.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: RUN_ID, SFTP_HOST, SFTP_PASSWORD, SFTP_PORT, SFTP_ROOT_PATH, SFTP_USERNAME
+name: sftp-datasource-flow
+description: 由 testkit_bridge_api/cases/sftp-datasource-flow.yaml 自动转换为 smartapi 格式
+tags:
+- smoke
+- datasource
+- sftp
+- flow
+test_cases:
+- name: SFTP数据源完整创建流程成功
+  id: sftp_datasource_create_full_flow_success
+  tags:
+  - smoke
+  - datasource
+  - sftp
+  - flow
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: test_sftp_connection - 选择 SFTP 类型并填写主机地址、端口、用户名和密码后，点击测试连接并校验连接成功
+    id: test_sftp_connection
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: SFTP
+        config:
+          type: SFTP
+          name: sftp_auto_case_datasource_${RUN_ID}
+          host: ${SFTP_HOST}
+          port: ${SFTP_PORT}
+          username: ${SFTP_USERNAME}
+          password: ${SFTP_PASSWORD}
+          authType: PASSWORD
+          rootPath: ${SFTP_ROOT_PATH}
+          connectTimeout: 60000
+          connectionTimeout: 60000
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+  - name: add_sftp_datasource - 测试连接成功后点击保存，创建 SFTP 数据源并提取新数据源 ID 和名称
+    id: add_sftp_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: sftp_auto_case_datasource_${RUN_ID}
+        type: SFTP
+        description: 接口自动化创建的SFTP测试数据源
+        config:
+          type: SFTP
+          host: ${SFTP_HOST}
+          port: ${SFTP_PORT}
+          username: ${SFTP_USERNAME}
+          password: ${SFTP_PASSWORD}
+          authType: PASSWORD
+          rootPath: ${SFTP_ROOT_PATH}
+          connectionTimeout: 60000
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: datasource_name
+      type: jsonpath
+      expression: $.data.name
+    - name: add_sftp_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: gt
+      target: body
+      expression: $.data.id
+      expected: 0
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: sftp_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: SFTP
+    - operator: eq
+      target: body
+      expression: $.data.status
+      expected: CONNECTED
+  - name: get_sftp_datasource_detail - 保存成功后查询数据源详情，确认完成页面对应的数据源信息和启用状态已落库
+    id: get_sftp_datasource_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_sftp_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${add_sftp_datasource_data_id}
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: sftp_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: SFTP
+    - operator: eq
+      target: body
+      expression: $.data.status
+      expected: 1
+    - operator: eq
+      target: body
+      expression: $.data.host
+      expected: ${SFTP_HOST}
+    - operator: eq
+      target: body
+      expression: $.data.username
+      expected: ${SFTP_USERNAME}
+  - name: query_sftp_datasource_list - 点击返回数据源列表后按名称查询，确认新创建 SFTP 数据源展示在列表中且状态为启用
+    id: query_sftp_datasource_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: SFTP
+        name: sftp_auto_case_datasource_${RUN_ID}
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].name
+      expected: sftp_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.list[0].type
+      expected: SFTP
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: CONNECTED
+  - name: sftp_datasource_in_resource_available_list - 查询数据资源可用 SFTP 数据源列表，确认新建数据源可被数据资源使用
+    id: sftp_datasource_in_resource_available_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        pageNum: 1
+        pageSize: 999
+        type: SFTP
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: contains
+      target: body
+      expression: $.data.list
+      expected: sftp_auto_case_datasource_${RUN_ID}

@@ -160,6 +160,17 @@ smartapi web --reload
 
 | 端点 | 描述 |
 |------|------|
+| `POST /api/v1/auth/login` | 登录并获取 JWT Token |
+| `GET /api/v1/auth/me` | 获取当前用户信息 |
+| `PUT /api/v1/auth/password` | 修改当前用户密码 |
+| `GET /api/v1/auth/users` | 用户列表（管理员） |
+| `POST /api/v1/auth/users` | 创建用户并写入数据库（管理员） |
+| `PUT /api/v1/auth/users/{username}` | 修改用户角色或密码（管理员） |
+| `DELETE /api/v1/auth/users/{username}` | 删除用户（管理员） |
+| `GET /api/v1/auth/roles` | 角色列表（管理员） |
+| `POST /api/v1/auth/roles` | 创建角色并配置权限（管理员） |
+| `PUT /api/v1/auth/roles/{code}` | 修改角色权限（管理员） |
+| `DELETE /api/v1/auth/roles/{code}` | 删除自定义角色（管理员） |
 | `GET /api/v1/cases` | 用例列表 (支持标签/优先级筛选) |
 | `POST /api/v1/cases` | 创建用例 |
 | `POST /api/v1/cases/upload` | 上传用例文件 |
@@ -213,6 +224,17 @@ auth:
   type: bearer
   token: "ENC(gAAAAABm...)"  # 加密后的 Token
 ```
+
+### Web 管理端认证
+
+Web API 使用 JWT Bearer Token。生产环境请设置固定的 JWT 签名密钥，避免服务重启后 Token 失效：
+
+```bash
+export SMARTAPI_JWT_SECRET="replace-with-a-long-random-secret"
+```
+
+登录接口为 `POST /api/v1/auth/login`，请求头使用 `Authorization: Bearer <token>`。
+系统内置 `admin`、`executor`、`viewer` 三种角色；首次启动创建的默认管理员应立即修改密码。
 
 ### Docker 部署
 

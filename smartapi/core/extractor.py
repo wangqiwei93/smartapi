@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import re
 from typing import Any
 
@@ -9,6 +10,7 @@ from jsonpath_ng.ext import parse as jsonpath_parse
 from loguru import logger
 from lxml import etree
 
+from smartapi.core.logging_utils import format_log_value
 from smartapi.core.models import ExtractConfig, ExtractType
 
 
@@ -69,6 +71,17 @@ class DataExtractor:
                 return value
         return None
 
+    @staticmethod
+    def extract_body_base64(content: bytes | str | None, fallback_text: str = "") -> str | None:
+        """将原始响应体提取为 base64，适用于图片/二进制验证码。"""
+        if content is None:
+            content = fallback_text
+        if isinstance(content, str):
+            content = content.encode()
+        if not content:
+            return None
+        return base64.b64encode(content).decode()
+
     @classmethod
     def extract(
         cls,
@@ -76,6 +89,7 @@ class DataExtractor:
         response_body: Any,
         response_headers: dict[str, str],
         response_text: str = "",
+        response_content: bytes | None = None,
     ) -> Any:
         """根据配置提取数据"""
         try:
@@ -87,17 +101,20 @@ class DataExtractor:
                 result = cls.extract_regex(response_text, config.expression)
             elif config.type == ExtractType.HEADER:
                 result = cls.extract_header(response_headers, config.expression)
+            elif config.type == ExtractType.BODY_BASE64:
+                result = cls.extract_body_base64(response_content, response_text)
             else:
                 raise ExtractError(f"不支持的提取类型: {config.type}")
 
             if result is None:
                 if config.default is not None:
-                    logger.debug(f"提取 [{config.name}] 无结果，使用默认值: {config.default}")
+                    default_value = format_log_value(config.default, config.name)
+                    logger.debug(f"提取 [{config.name}] 无结果，使用默认值: {default_value}")
                     return config.default
                 logger.warning(f"提取 [{config.name}] 无结果且无默认值")
                 return None
 
-            logger.debug(f"提取 [{config.name}] = {result}")
+            logger.debug(f"提取 [{config.name}] = {format_log_value(result, config.name)}")
             return result
 
         except ExtractError:

@@ -1,0 +1,114 @@
+# Token 配置文件 - 系统启用身份验证器后无法调用登录接口，直接使用预置 Token
+# 使用方法: python -m pytest testcases/testkit_api --smartapi-env environments/tokens.yaml
+# 注意:
+#   - ADMIN_TOKEN: 管理端 Token（登录管理后台后，从请求头 Authorization 中复制）
+# 用例中管理端接口引用 ${ADMIN_TOKEN}
+name: "tokens"
+base_url: "https://test-data-bridge.dq.shuqinkeji.cn"
+variables:
+  env_name: "tokens"
+  debug: true
+  timeout: 30
+  # 管理端 Token（必填）
+  ADMIN_TOKEN: "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJhZG1pbiIsImxvZ2luX3VzZXJfa2V5IjoiNWEzYThlMWMtMDUzMC00ZTBlLTg4NjMtZTBhZDJlNmFmMjgyIn0.M4b1GCGL3UJMg7UZ-mIREjvOwi5BJZWoufupUbZ_agORjQtQk46nEhRfCxMGo1hkchuykgnIkrXtRC3FepSwmg"
+  # AES 整请求体加密密钥（data-bridge 平台 edb/datasource 接口规范，前端 crypto chunk 提取）
+  encrypt_key: "ulu33dHOiBE8ByOh"
+  encrypt_iv: "JjG8F1vgxEWFPu90"
+
+  # ============ 数据源配置（取自 testkit_bridge_api/config/.env） ============
+
+  # MySQL 数据源
+  MYSQL_HOST: "192.168.3.102"
+  MYSQL_PORT: 3306
+  MYSQL_DATABASE: "backend-audit-dapp-test"
+  MYSQL_USERNAME: "root"
+  MYSQL_PASSWORD: "dataqindevops"
+  MYSQL_TABLE_NAME: "audit_project_apply"
+
+  # 达梦数据源
+  DAMENG_HOST: "192.168.4.5"
+  DAMENG_PORT: 5236
+  DAMENG_DATABASE: "OFFICIALS-SYSTEM"
+  DAMENG_USERNAME: "dq"
+  DAMENG_PASSWORD: "shuqinkeji"
+  DAMENG_SCHEMA: 1
+
+  # 人大金仓数据源
+  KINGBASE_HOST: "192.168.4.5"
+  KINGBASE_PORT: 54321
+  KINGBASE_DATABASE: "kingbase"
+  KINGBASE_USERNAME: "system"
+  KINGBASE_PASSWORD: "shuqinkeji"
+  KINGBASE_SCHEMA: 1
+
+  # Oracle 数据源
+  ORACLE_HOST: "192.168.3.238"
+  ORACLE_PORT: 1521
+  ORACLE_USERNAME: "system"
+  ORACLE_PASSWORD: "shuqinkeji"
+  ORACLE_SERVICE_NAME: "XE"
+  ORACLE_SID: "XE"
+
+  # SFTP 数据源
+  SFTP_HOST: "192.168.3.177"
+  SFTP_PORT: 22
+  SFTP_USERNAME: "sftpuser"
+  SFTP_PASSWORD: "shuqinkeji"
+  SFTP_ROOT_PATH: "/upload"
+  SFTP_PRIVATE_KEY: ""
+  SFTP_PRIVATE_KEY_PASSWORD: ""
+  SFTP_DATASOURCE_NAME: "Sftp公网"
+  SFTP_RESOURCE_FILE_PATH: "/data/demo.csv"
+
+  # API 数据源（随 RUN_ID 动态生成，与 api-datasource-flow 创建的数据源名称一致）
+  API_DATASOURCE_NAME: "api_auto_case_datasource_${RUN_ID}"
+  API_DATASOURCE_ID: ""
+  # API 数据源 - BASIC 认证
+  API_BASIC_HOST: "test-data-bridge.dq.shuqinkeji.cn"
+  API_BASIC_USERNAME: "admin"
+  API_BASIC_PASSWORD: "xxxx@xxx"
+  API_BASIC_TEST_PATH: "/api/v3/api-docs"
+  # API 数据源 - API_KEY 认证
+  API_KEY_HOST: "api.open.geovisearth.com"
+  API_KEY_NAME: "token"
+  API_KEY_VALUE: "fsdf23"
+  API_KEY_TEST_PATH: "/get"
+
+  # ============ 数据资源（取自 testkit_bridge_api/config/.env） ============
+  DATA_RESOURCE_INDUSTRY_NAME: "C"
+  DATA_RESOURCE_HOLDER_NAME: "亮点信息科技有限公司"
+  DATA_RESOURCE_HOLDER_IDENTIFIER: "91441400MA52XE5675"
+  DATA_RESOURCE_CONTACT: "自动化测试"
+  DATA_RESOURCE_CONTACT_MOBILE: 16666666666
+  DATA_RESOURCE_NAME: "api_auto_case_datasource_20260526171730"
+  # 已存在的数据资源 ID / 字段名（.env 中为空，需按环境实际数据填充）
+  DATA_RESOURCE_ID: ""
+  DATA_RESOURCE_ITEM_FIELD_NAME: ""
+
+  # ============ 运行批次（取自 testkit_bridge_api/config/.env） ============
+  # 每次运行自动生成不同值（毫秒时间戳），确保用例中数据源/资源名称唯一、避免 500 冲突
+  RUN_ID: "${timestamp_ms()}"
+
+  # ============ 使用控制（.env 中为空，需按环境实际数据填充） ============
+  USAGE_CONTROL_SEARCHWORD: ""
+
+  # ============ 数字合约（.env 中为空，需按环境实际数据填充） ============
+  CONTRACT_PLATFORM_REGISTER_NO: ""
+  CONTRACT_NODE_ID: ""
+  CONTRACT_NODE_NAME: ""
+  CONTRACT_RESOURCE_ID: ""
+  CONTRACT_RESOURCE_NAME: ""
+  CONTRACT_ID: ""
+  CONTRACT_EFFECTIVE_ID: ""
+  CONTRACT_NOT_EFFECTIVE_ID: ""
+  CONTRACT_NON_REVOKABLE_ID: ""
+  CONTRACT_NEGOTIATING_ID: ""
+  CONTRACT_DELIVERY_NO: ""
+
+  # ============ 交付订单（.env 中为空，需按环境实际数据填充） ============
+  DELIVERY_ORDER_CONTRACT_ID: ""
+  DELIVERY_ORDER_NO: ""
+  DATA_SANDBOX_DELIVERY_NO: ""
+  PRIVACY_COMPUTE_DELIVERY_NO: ""
+  PRIVACY_COMPUTE_ASSERT_TOKEN: ""
+headers: {}

@@ -1,0 +1,400 @@
+# 由 testkit_bridge_api/cases/sftp-data-resource-flow.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: DATA_RESOURCE_CONTACT, DATA_RESOURCE_CONTACT_MOBILE, DATA_RESOURCE_HOLDER_IDENTIFIER, DATA_RESOURCE_HOLDER_NAME, DATA_RESOURCE_INDUSTRY_NAME, RUN_ID, SFTP_DATASOURCE_NAME, SFTP_RESOURCE_FILE_PATH
+name: sftp-data-resource-flow
+description: 由 testkit_bridge_api/cases/sftp-data-resource-flow.yaml 自动转换为 smartapi 格式
+tags:
+- smoke
+- data-resource
+- sftp
+- register
+- publish
+- flow
+test_cases:
+- name: SFTP类型数据资源创建登记并申请上架流程成功
+  id: sftp_data_resource_create_register_publish_apply_success
+  tags:
+  - smoke
+  - data-resource
+  - sftp
+  - register
+  - publish
+  - flow
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: query_sftp_datasource - 查询固定配置的数据源名称对应的启用 SFTP 数据源，作为 SFTP 类型数据资源的数据源来源
+    id: query_sftp_datasource
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: SFTP
+        name: ${SFTP_DATASOURCE_NAME}
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.list[?name='${SFTP_DATASOURCE_NAME}'].id
+    - name: datasource_name
+      type: jsonpath
+      expression: $.data.list[?name='${SFTP_DATASOURCE_NAME}'].name
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[?name='${SFTP_DATASOURCE_NAME}'].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[?name='${SFTP_DATASOURCE_NAME}'].name
+      expected: ${SFTP_DATASOURCE_NAME}
+    - operator: eq
+      target: body
+      expression: $.data.list[?name='${SFTP_DATASOURCE_NAME}'].type
+      expected: SFTP
+    - operator: eq
+      target: body
+      expression: $.data.list[?name='${SFTP_DATASOURCE_NAME}'].status
+      expected: CONNECTED
+  - name: verify_sftp_resource_name_available - 校验 SFTP 数据资源名称未被占用，确保新增资源使用唯一名称
+    id: verify_sftp_resource_name_available
+    request:
+      method: POST
+      url: /api/edb/data/resource/verify/resourceName
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: sftp_data_resource_register_${RUN_ID}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data
+      expected: false
+  - name: add_sftp_data_resource - 选择固定配置的 SFTP 数据源，填写文件路径并提交数据资源
+    id: add_sftp_data_resource
+    request:
+      method: POST
+      url: /api/edb/data/resource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: sftp_data_resource_register_${RUN_ID}
+        resourceType: SFTP
+        description: 接口自动化创建的SFTP类型数据资源
+        datasourceId: ${datasource_id}
+        datasourceName: ${datasource_name}
+        filePath: ${SFTP_RESOURCE_FILE_PATH}
+        dataResourceItems:
+        - fieldIndex: 1
+          fieldName: fileName
+          fieldType: string
+          description: SFTP文件名称
+          nullable: 1
+          primaryKey: 0
+          parameterType: 0
+          sampleValue: demo.csv
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: query_created_sftp_data_resource - 新增接口返回资源 ID，按资源名查询 SFTP 数据资源列表并提取新资源 ID
+    id: query_created_sftp_data_resource
+    request:
+      method: POST
+      url: /api/edb/data/resource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: sftp_data_resource_register_${RUN_ID}
+        resourceType: SFTP
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: data_resource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: query_created_sftp_data_resource_data_list_0_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].resourceName
+      expected: sftp_data_resource_register_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.list[0].resourceType
+      expected: SFTP
+    - operator: eq
+      target: body
+      expression: $.data.list[0].registrationStatus
+      expected: 0
+    - operator: eq
+      target: body
+      expression: $.data.list[0].listingStatus
+      expected: 0
+  - name: get_sftp_data_resource_detail - 查询新建 SFTP 数据资源详情，确认数据源、文件路径和结构定义已落库
+    id: get_sftp_data_resource_detail
+    request:
+      method: GET
+      url: /api/edb/data/resource/info/${query_created_sftp_data_resource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${query_created_sftp_data_resource_data_list_0_id}
+    - operator: eq
+      target: body
+      expression: $.data.resourceName
+      expected: sftp_data_resource_register_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.resourceType
+      expected: SFTP
+    - operator: eq
+      target: body
+      expression: $.data.datasourceId
+      expected: ${datasource_id}
+    - operator: eq
+      target: body
+      expression: $.data.datasourceName
+      expected: ${SFTP_DATASOURCE_NAME}
+    - operator: eq
+      target: body
+      expression: $.data.filePath
+      expected: ${SFTP_RESOURCE_FILE_PATH}
+    - operator: eq
+      target: body
+      expression: $.data.registrationStatus
+      expected: 0
+    - operator: eq
+      target: body
+      expression: $.data.listingStatus
+      expected: 0
+  - name: get_admin_info_for_sftp_register - 获取当前登录用户信息，用于登记前确认登录态和组织信息可用
+    id: get_admin_info_for_sftp_register
+    request:
+      method: GET
+      url: /api/admin/getInfo
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: register_sftp_data_resource - 组合登记参数并提交 SFTP 类型数据资源登记
+    id: register_sftp_data_resource
+    request:
+      method: POST
+      url: /api/edb/data/resource/register/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        dataResourceId: ${query_created_sftp_data_resource_data_list_0_id}
+        industryName: ${DATA_RESOURCE_INDUSTRY_NAME}
+        resourceFormat: 2
+        deliveryMethods:
+        - FILE_DOWNLOAD
+        resourceSummary: 接口自动化登记SFTP类型数据资源
+        holderName: ${DATA_RESOURCE_HOLDER_NAME}
+        holderIdentifier: ${DATA_RESOURCE_HOLDER_IDENTIFIER}
+        contact: ${DATA_RESOURCE_CONTACT}
+        contactMobile: ${DATA_RESOURCE_CONTACT_MOBILE}
+        dataSource: 1
+        privacyProtection: 1
+        version: '1.0'
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data
+      expected: true
+  - name: get_sftp_resource_register_detail - 查询 SFTP 数据资源登记详情，确认登记状态已变为已登记
+    id: get_sftp_resource_register_detail
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/${query_created_sftp_data_resource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.resourceName
+      expected: sftp_data_resource_register_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.resourceType
+      expected: SFTP
+    - operator: eq
+      target: body
+      expression: $.data.registerStatus
+      expected: 1
+    - operator: eq
+      target: body
+      expression: $.data.deliveryMethods
+      expected: '["FILE_DOWNLOAD"]'
+  - name: get_sftp_data_resource_detail_after_register - 查询资源详情，确认登记状态为已登记且上架状态仍为未上架
+    id: get_sftp_data_resource_detail_after_register
+    request:
+      method: GET
+      url: /api/edb/data/resource/info/${query_created_sftp_data_resource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${query_created_sftp_data_resource_data_list_0_id}
+    - operator: eq
+      target: body
+      expression: $.data.resourceName
+      expected: sftp_data_resource_register_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.resourceType
+      expected: SFTP
+    - operator: eq
+      target: body
+      expression: $.data.registrationStatus
+      expected: 1
+    - operator: eq
+      target: body
+      expression: $.data.listingStatus
+      expected: 0
+  - name: apply_publish_sftp_data_resource - 对已登记的 SFTP 类型数据资源提交上架申请
+    id: apply_publish_sftp_data_resource
+    request:
+      method: GET
+      url: /api/edb/data/resource/publish/apply/${query_created_sftp_data_resource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data
+      expected: true
+  - name: query_sftp_resource_after_publish_apply - 查询资源列表，确认登记状态保持已登记且上架状态变为上架审核中
+    id: query_sftp_resource_after_publish_apply
+    request:
+      method: POST
+      url: /api/edb/data/resource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: sftp_data_resource_register_${RUN_ID}
+        resourceType: SFTP
+        registrationStatus: 1
+        listingStatus: 1
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].id
+      expected: ${query_created_sftp_data_resource_data_list_0_id}
+    - operator: eq
+      target: body
+      expression: $.data.list[0].resourceName
+      expected: sftp_data_resource_register_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.list[0].resourceType
+      expected: SFTP
+    - operator: eq
+      target: body
+      expression: $.data.list[0].registrationStatus
+      expected: 1
+    - operator: eq
+      target: body
+      expression: $.data.list[0].listingStatus
+      expected: 1

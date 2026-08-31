@@ -1,0 +1,122 @@
+# 由 testkit_bridge_api/cases/connector-register.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: 无
+# 原 on_failure: continue 的用例: 查询连接器注册状态未携带token失败 | 登录后查询连接器注册详情成功 | 查询连接器注册详情未携带token失败
+name: connector-register
+description: 由 testkit_bridge_api/cases/connector-register.yaml 自动转换为 smartapi 格式
+tags:
+- smoke
+- connector-register
+- auth
+- negative
+- detail
+test_cases:
+- name: 登录后查询连接器注册状态成功
+  id: connector_register_status_success
+  tags:
+  - smoke
+  - connector-register
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: get_connector_register_status
+    id: get_connector_register_status
+    request:
+      method: GET
+      url: /api/connector/register/status
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: gte
+      target: body
+      expression: $.data
+      expected: 0
+    - operator: lte
+      target: body
+      expression: $.data
+      expected: 3
+- name: 查询连接器注册状态未携带token失败
+  id: connector_register_status_without_token_fail
+  tags:
+  - connector-register
+  - auth
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: get_connector_register_status_without_token
+    id: get_connector_register_status_without_token
+    request:
+      method: GET
+      url: /api/connector/register/status
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 登录后查询连接器注册详情成功
+  id: connector_register_detail_success
+  tags:
+  - smoke
+  - connector-register
+  - detail
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: get_connector_register_detail
+    id: get_connector_register_detail
+    request:
+      method: GET
+      url: /api/connector/register/detail
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: 查询连接器注册详情未携带token失败
+  id: connector_register_detail_without_token_fail
+  tags:
+  - connector-register
+  - detail
+  - auth
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: get_connector_register_detail_without_token
+    id: get_connector_register_detail_without_token
+    request:
+      method: GET
+      url: /api/connector/register/detail
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning

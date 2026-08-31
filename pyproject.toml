@@ -27,9 +27,13 @@ dependencies = [
     "faker>=22.0",
     "allure-pytest>=2.13",
     "cryptography>=42.0",
+    "PyJWT>=2.8",
     "mcp>=1.0",
     "pydantic>=2.5",
     "loguru>=0.7",
+    "pypdf>=4.0",
+    "mysql-connector-python>=8.0",
+    "ruamel.yaml>=0.18",
 ]
 
 [project.optional-dependencies]
@@ -43,8 +47,11 @@ web = [
     "fastapi>=0.109",
     "uvicorn>=0.27",
 ]
+ocr = [
+    "ddddocr>=1.5.6",
+]
 all = [
-    "smartapi-test[dev,web]",
+    "smartapi-test[dev,web,ocr]",
 ]
 
 [project.scripts]

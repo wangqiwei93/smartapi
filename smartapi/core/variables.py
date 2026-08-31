@@ -12,6 +12,8 @@ from typing import Any
 from faker import Faker
 from loguru import logger
 
+from smartapi.core.logging_utils import format_log_value
+
 fake = Faker("zh_CN")
 
 # 内置动态变量生成函数
@@ -42,6 +44,11 @@ BUILTIN_FUNCTIONS: dict[str, callable] = {
 VAR_PATTERN = re.compile(r"\$\{([^}]+)\}")
 FUNC_PATTERN = re.compile(r"^(\w+)\((.*)\)$")
 
+# 进程级动态环境变量缓存：同一进程内对相同函数调用只生成一次，
+# 保证多文件（pytest 逐文件 set_env_vars）共享同一 RUN_ID 等动态值；
+# 每次新进程启动时重新生成，实现"每次运行自动换新"
+_PROCESS_ENV_CACHE: dict[str, Any] = {}
+
 
 class VariableManager:
     """多层级变量管理器
@@ -63,8 +70,31 @@ class VariableManager:
         self._custom_functions: dict[str, callable] = {}
 
     def set_env_vars(self, variables: dict[str, Any]) -> None:
-        """设置环境变量"""
-        self._env_vars.update(variables)
+        """设置环境变量
+
+        环境变量在加载时做一次性固化解析：
+        若某个变量的值恰好是一个完整的函数调用（如 "${timestamp_ms()}"），
+        则在加载阶段解析一次并固化为字面值。解析结果按 (变量名+函数串) 做
+        进程级缓存：同一进程内多次 set_env_vars（如 pytest 逐文件收集）共享
+        同一值，保证 RUN_ID 等动态值在整个运行批次内恒定；每次新进程启动
+        重新生成不同值。普通含变量引用的模板（如 "api_x_${RUN_ID}"）保持
+        原样，延迟到使用时解析。
+        """
+        for k, v in variables.items():
+            if isinstance(v, str):
+                expr = v.strip()
+                if VAR_PATTERN.fullmatch(expr):
+                    inner = VAR_PATTERN.match(expr).group(1).strip()
+                    if "(" in inner:
+                        cache_key = f"{k}={inner}"
+                        if cache_key not in _PROCESS_ENV_CACHE:
+                            resolved = self._resolve_function(inner)
+                            if resolved is not None:
+                                _PROCESS_ENV_CACHE[cache_key] = resolved
+                        if cache_key in _PROCESS_ENV_CACHE:
+                            self._env_vars[k] = _PROCESS_ENV_CACHE[cache_key]
+                            continue
+            self._env_vars[k] = v
 
     def set_global_vars(self, variables: dict[str, Any]) -> None:
         """设置全局变量"""
@@ -81,7 +111,7 @@ class VariableManager:
     def set_extract_var(self, name: str, value: Any) -> None:
         """设置提取变量"""
         self._extract_vars[name] = value
-        logger.debug(f"提取变量: {name} = {value}")
+        logger.debug(f"提取变量: {name} = {format_log_value(value, name)}")
 
     def clear_step_vars(self) -> None:
         """清除步骤变量"""
@@ -111,9 +141,11 @@ class VariableManager:
                 return store[name]
 
         # 尝试从系统环境变量获取
-        env_val = os.environ.get(name)
-        if env_val is not None:
-            return env_val
+        # Only expose SmartAPI-specific environment variables.
+        if name.startswith("SMARTAPI_"):
+            env_val = os.environ.get(name)
+            if env_val is not None:
+                return env_val
 
         return default
 
@@ -142,7 +174,11 @@ class VariableManager:
             return None
 
     def resolve_string(self, text: str) -> str:
-        """解析字符串中的变量引用 ${var} 和函数调用 ${func()}"""
+        """解析字符串中的变量引用 ${var} 和函数调用 ${func()}
+
+        支持嵌套替换（变量值中可能引用其他变量，如 API_DATASOURCE_NAME 引用 RUN_ID），
+        最多递归 5 层防止循环引用死循环。
+        """
         if not isinstance(text, str):
             return text
 
@@ -163,7 +199,13 @@ class VariableManager:
             logger.warning(f"未找到变量: {expr}")
             return match.group(0)  # 保持原样
 
-        return VAR_PATTERN.sub(_replace, text)
+        result = text
+        for _ in range(5):
+            new = VAR_PATTERN.sub(_replace, result)
+            if new == result:
+                break
+            result = new
+        return result
 
     def resolve_value(self, value: Any) -> Any:
         """递归解析任意类型值中的变量引用"""
@@ -178,6 +220,9 @@ class VariableManager:
                         return result
                 raw = self.get(expr)
                 if raw is not None:
+                    # 变量值可能嵌套引用其他变量（如 API_DATASOURCE_NAME 引用 RUN_ID），递归解析
+                    if isinstance(raw, str) and VAR_PATTERN.search(raw):
+                        return self.resolve_string(raw)
                     return raw
             return resolved
         elif isinstance(value, dict):

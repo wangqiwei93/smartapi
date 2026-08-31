@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import threading
 import time
 from typing import Any, Optional
 
@@ -11,22 +13,26 @@ from loguru import logger
 from smartapi.core.assertion import AssertionEngine, AssertionError
 from smartapi.core.extractor import DataExtractor
 from smartapi.core.models import (
-    AssertResult,
+    AssertLevel,
     ConditionOperator,
     Condition,
-    LoopConfig,
     RequestConfig,
     StepConfig,
     StepResult,
     TestCaseConfig,
     TestCaseResult,
 )
+from smartapi.core.security import aes_cbc_decrypt, aes_cbc_encrypt
 from smartapi.core.variables import VariableManager
 
 
 class ExecutionError(Exception):
     """执行错误"""
     pass
+
+
+class ExecutionCancelled(ExecutionError):
+    """执行被主动取消。"""
 
 
 class TestExecutor:
@@ -38,11 +44,13 @@ class TestExecutor:
         base_url: str = "",
         timeout: float = 30.0,
         verify_ssl: bool = True,
+        stop_event: Optional[threading.Event] = None,
     ):
         self.variables = variable_manager or VariableManager()
         self.base_url = base_url
         self.timeout = timeout
         self.verify_ssl = verify_ssl
+        self.stop_event = stop_event
         self._step_results: dict[str, StepResult] = {}  # step_id -> result
         self._client: Optional[httpx.Client] = None
 
@@ -80,7 +88,15 @@ class TestExecutor:
 
         # 请求体
         if config.body is not None:
-            kwargs["json"] = self.variables.resolve_value(config.body)
+            body_value = self.variables.resolve_value(config.body)
+            if config.encrypt_body:
+                # 整请求体 AES-CBC 加密，包装为 {paramStr: 密文}（shuqin data-bridge 平台规范）
+                body_str = json.dumps(body_value, ensure_ascii=False, default=str)
+                key = self.variables.resolve_string("${encrypt_key}")
+                iv = self.variables.resolve_string("${encrypt_iv}")
+                kwargs["json"] = {"paramStr": aes_cbc_encrypt(body_str, key, iv)}
+            else:
+                kwargs["json"] = body_value
         elif config.form_data is not None:
             kwargs["data"] = self.variables.resolve_value(config.form_data)
 
@@ -92,11 +108,25 @@ class TestExecutor:
                 files[field_name] = open(resolved_path, "rb")
             kwargs["files"] = files
 
-        # 超时
+        # 步骤级超时（覆盖 client 默认超时，如 SSRF 防护等慢速场景）
+        # request.timeout 已由 StepConfig 模型校验从步骤级 timeout 同步
+        kwargs["timeout"] = config.timeout
+
+        # 鉴权
         if config.auth and config.auth.type.value != "none":
             self._apply_auth(kwargs, config)
 
         return kwargs
+
+    @staticmethod
+    def _all_asserts_warning(step: StepConfig) -> bool:
+        """判断步骤所有断言是否均为 warning 级别（此时请求异常视为预期行为）"""
+        if not step.asserts:
+            return False
+        return all(
+            (a.level == AssertLevel.WARNING if isinstance(a.level, AssertLevel) else str(a.level) == "warning")
+            for a in step.asserts
+        )
 
     def _apply_auth(self, kwargs: dict[str, Any], config: RequestConfig) -> None:
         """应用鉴权"""
@@ -162,9 +192,13 @@ class TestExecutor:
         )
 
         try:
-            # 前置脚本
+            # 前置脚本（注入 client 以便验证码等场景复用 executor 的 HTTP 会话）
             if step.setup_script:
-                exec(step.setup_script, {"variables": self.variables, "__builtins__": __builtins__})
+                exec(step.setup_script, {
+                    "variables": self.variables,
+                    "__builtins__": __builtins__,
+                    "client": self.client,
+                })
 
             # 设置步骤变量
             if step.variables:
@@ -190,15 +224,36 @@ class TestExecutor:
             try:
                 result.response_body = response.json()
             except Exception:
-                result.response_body = response.text
+                content_type = response.headers.get("content-type", "").lower()
+                if content_type.startswith("image/") or "octet-stream" in content_type:
+                    result.response_body = f"<binary {content_type or 'response'}: {len(response.content)} bytes>"
+                else:
+                    result.response_body = response.text
 
-            # 数据提取
+            # 响应 data 字段解密（AES 密文 -> JSON 对象）
+            if step.request.decrypt_response_data and isinstance(result.response_body, dict):
+                data_raw = result.response_body.get("data")
+                if isinstance(data_raw, str) and data_raw.strip():
+                    try:
+                        key = self.variables.resolve_string("${encrypt_key}")
+                        iv = self.variables.resolve_string("${encrypt_iv}")
+                        decrypted = aes_cbc_decrypt(data_raw, key, iv)
+                        result.response_body["data"] = json.loads(decrypted)
+                    except Exception as e:
+                        logger.warning(f"响应 data 解密失败: {e}")
+
+            # 数据提取（先解析提取表达式中的变量引用）
             for extract_config in step.extract:
+                resolved_extract = extract_config.model_copy(update={
+                    "expression": self.variables.resolve_string(extract_config.expression)
+                    if extract_config.expression else extract_config.expression,
+                })
                 value = DataExtractor.extract(
-                    extract_config,
+                    resolved_extract,
                     result.response_body,
                     result.response_headers,
                     response.text,
+                    response.content,
                 )
                 if value is not None:
                     self.variables.set_extract_var(extract_config.name, value)
@@ -234,13 +289,23 @@ class TestExecutor:
             result.success = False
             raise
         except httpx.TimeoutException as e:
-            result.success = False
-            result.error = f"请求超时: {e}"
-            logger.error(f"步骤 [{step.name}] 请求超时: {e}")
+            if self._all_asserts_warning(step):
+                result.success = True
+                result.error = f"请求超时(预期内，warning断言): {e}"
+                logger.warning(f"步骤 [{step.name}] 请求超时，但断言均为 warning，视为预期行为: {e}")
+            else:
+                result.success = False
+                result.error = f"请求超时: {e}"
+                logger.error(f"步骤 [{step.name}] 请求超时: {e}")
         except httpx.RequestError as e:
-            result.success = False
-            result.error = f"请求错误: {e}"
-            logger.error(f"步骤 [{step.name}] 请求错误: {e}")
+            if self._all_asserts_warning(step):
+                result.success = True
+                result.error = f"请求错误(预期内，warning断言): {e}"
+                logger.warning(f"步骤 [{step.name}] 请求错误，但断言均为 warning，视为预期行为: {e}")
+            else:
+                result.success = False
+                result.error = f"请求错误: {e}"
+                logger.error(f"步骤 [{step.name}] 请求错误: {e}")
         except Exception as e:
             result.success = False
             result.error = f"执行错误: {e}"
@@ -250,6 +315,8 @@ class TestExecutor:
 
     def execute_step(self, step: StepConfig) -> StepResult:
         """执行步骤（含重试、跳过、循环逻辑）"""
+        if self.stop_event and self.stop_event.is_set():
+            raise ExecutionCancelled("执行已取消")
         # 检查依赖
         for dep_id in step.depends_on:
             dep_result = self._step_results.get(dep_id)
@@ -351,7 +418,19 @@ class TestExecutor:
                     self._run_step_and_record(step, case_result, is_setup=True)
 
             # 主步骤
+            branch_target_ids = {
+                target_id
+                for item in test_case.steps
+                if item.branch
+                for target_id in (*item.branch.then_steps, *item.branch.else_steps)
+            }
+            executed_branch_steps: set[str] = set()
+
             for step in test_case.steps:
+                if self.stop_event and self.stop_event.is_set():
+                    raise ExecutionCancelled("执行已取消")
+                if step.id in branch_target_ids:
+                    continue
                 self._run_step_and_record(step, case_result)
 
                 # 处理分支
@@ -363,9 +442,13 @@ class TestExecutor:
 
                     for branch_step_id in branch_steps:
                         branch_step = self._find_step_by_id(test_case.steps, branch_step_id)
-                        if branch_step:
+                        if branch_step and branch_step_id not in executed_branch_steps:
                             self._run_step_and_record(branch_step, case_result)
+                            executed_branch_steps.add(branch_step_id)
 
+        except ExecutionCancelled as e:
+            case_result.error = str(e)
+            case_result.success = False
         except AssertionError as e:
             case_result.error = str(e)
         except Exception as e:

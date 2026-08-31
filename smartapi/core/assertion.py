@@ -30,12 +30,55 @@ class AssertionWarning(Exception):
 class AssertionEngine:
     """断言引擎"""
 
+    @staticmethod
+    def _eq_value(a: Any, e: Any) -> bool:
+        """宽松相等比较：类型不同时尝试数字/字符串归一化"""
+        if a == e:
+            return True
+        # int/float 与数字字符串比较
+        if isinstance(a, (int, float)) and isinstance(e, str):
+            try:
+                return float(a) == float(e)
+            except ValueError:
+                pass
+        if isinstance(e, (int, float)) and isinstance(a, str):
+            try:
+                return float(e) == float(a)
+            except ValueError:
+                pass
+        # 布尔与字符串
+        if isinstance(a, bool) or isinstance(e, bool):
+            return str(a).lower() == str(e).lower()
+        # 最终兜底：字符串化比较
+        return str(a) == str(e)
+
+    @staticmethod
+    def _contains(a: Any, e: Any) -> bool:
+        """包含判断：支持字符串/列表/字典，列表元素为对象时按字段值匹配"""
+        if isinstance(a, str):
+            return e in a if isinstance(e, str) else str(e) in a
+        if isinstance(a, dict):
+            return e in a or e in a.values()
+        if isinstance(a, list):
+            for item in a:
+                if item == e or AssertionEngine._eq_value(item, e):
+                    return True
+                if isinstance(item, dict):
+                    for v in item.values():
+                        if v == e or AssertionEngine._eq_value(v, e):
+                            return True
+                elif isinstance(item, (str, int, float)) and isinstance(e, (str, int, float)):
+                    if AssertionEngine._eq_value(item, e):
+                        return True
+            return False
+        return False
+
     OPERATOR_MAP = {
-        AssertOperator.EQUALS: lambda a, e: a == e,
-        AssertOperator.NOT_EQUALS: lambda a, e: a != e,
-        AssertOperator.NOT_EQUALS_ALIAS: lambda a, e: a != e,
-        AssertOperator.CONTAINS: lambda a, e: e in a if isinstance(a, (str, list, dict)) else False,
-        AssertOperator.NOT_CONTAINS: lambda a, e: e not in a if isinstance(a, (str, list, dict)) else True,
+        AssertOperator.EQUALS: lambda a, e: AssertionEngine._eq_value(a, e),
+        AssertOperator.NOT_EQUALS: lambda a, e: not AssertionEngine._eq_value(a, e),
+        AssertOperator.NOT_EQUALS_ALIAS: lambda a, e: not AssertionEngine._eq_value(a, e),
+        AssertOperator.CONTAINS: lambda a, e: AssertionEngine._contains(a, e),
+        AssertOperator.NOT_CONTAINS: lambda a, e: not AssertionEngine._contains(a, e),
         AssertOperator.STARTS_WITH: lambda a, e: str(a).startswith(str(e)),
         AssertOperator.ENDS_WITH: lambda a, e: str(a).endswith(str(e)),
         AssertOperator.GREATER_THAN: lambda a, e: float(a) > float(e),

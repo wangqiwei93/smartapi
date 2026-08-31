@@ -23,6 +23,7 @@ class ExtractType(str, Enum):
     XPATH = "xpath"
     REGEX = "regex"
     HEADER = "header"
+    BODY_BASE64 = "body_base64"
 
 
 class AssertOperator(str, Enum):
@@ -171,12 +172,17 @@ class StepConfig(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _normalize_retry(cls, data: Any) -> Any:
-        """支持 retry 为 int 或 dict 格式"""
+        """支持 retry 为 int 或 dict 格式；步骤级 timeout 同步到 request（request 级显式 timeout 优先）"""
         if isinstance(data, dict) and isinstance(data.get("retry"), dict):
             retry_cfg = data.pop("retry")
             data["retry"] = retry_cfg.get("max_retries", 0)
             if "retry_interval" in retry_cfg:
                 data["retry_interval"] = retry_cfg["retry_interval"]
+        if isinstance(data, dict) and isinstance(data.get("request"), dict):
+            step_timeout = data.get("timeout")
+            req_timeout = data["request"].get("timeout")
+            if req_timeout is None and step_timeout is not None:
+                data["request"]["timeout"] = step_timeout
         return data
 
 
@@ -193,6 +199,9 @@ class RequestConfig(BaseModel):
     auth: Optional[AuthConfig] = Field(default=None, description="步骤级鉴权")
     allow_redirects: bool = Field(default=True)
     verify_ssl: bool = Field(default=True)
+    encrypt_body: bool = Field(default=False, description="整请求体 AES-CBC 加密，发送时包装为 {paramStr: 密文}（key/iv 取变量 encrypt_key / encrypt_iv）")
+    decrypt_response_data: bool = Field(default=False, description="响应 data 字段为 AES 密文，解密并 JSON 解析后再进行提取/断言")
+    timeout: float = Field(default=30.0, description="请求超时时间(秒)，兼容 request 级配置；步骤级 step.timeout 优先")
 
 
 # --- 测试用例 ---

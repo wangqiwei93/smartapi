@@ -1,0 +1,197 @@
+# 由 testkit_bridge_api/cases/dameng-datasource-flow.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: DAMENG_DATABASE, DAMENG_HOST, DAMENG_PASSWORD, DAMENG_PORT, DAMENG_SCHEMA, DAMENG_USERNAME, RUN_ID
+name: dameng-datasource-flow
+description: 由 testkit_bridge_api/cases/dameng-datasource-flow.yaml 自动转换为 smartapi 格式
+tags:
+- smoke
+- datasource
+- dameng
+- flow
+test_cases:
+- name: 达梦数据库数据源创建流程成功
+  id: dameng_datasource_create_flow_success
+  tags:
+  - smoke
+  - datasource
+  - dameng
+  - flow
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: test_dameng_connection - 填写达梦数据库主机、端口、数据库名、用户名和密码后，点击测试连接并校验连接成功
+    id: test_dameng_connection
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: DAMENG
+        config:
+          type: DAMENG
+          name: dameng_auto_case_datasource_${RUN_ID}
+          host: ${DAMENG_HOST}
+          port: ${DAMENG_PORT}
+          database: ${DAMENG_DATABASE}
+          databaseName: ${DAMENG_DATABASE}
+          username: ${DAMENG_USERNAME}
+          password: ${DAMENG_PASSWORD}
+          schema: ${DAMENG_SCHEMA}
+          connectTimeout: 5000
+          connectionTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+  - name: add_dameng_datasource - 测试连接成功后点击保存，创建达梦数据库数据源并提取新数据源 ID 和名称
+    id: add_dameng_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dameng_auto_case_datasource_${RUN_ID}
+        type: DAMENG
+        description: 接口自动化创建的达梦数据库测试数据源
+        config:
+          type: DAMENG
+          host: ${DAMENG_HOST}
+          port: ${DAMENG_PORT}
+          database: ${DAMENG_DATABASE}
+          databaseName: ${DAMENG_DATABASE}
+          username: ${DAMENG_USERNAME}
+          password: ${DAMENG_PASSWORD}
+          schema: ${DAMENG_SCHEMA}
+          connectionTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: datasource_name
+      type: jsonpath
+      expression: $.data.name
+    - name: add_dameng_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: gt
+      target: body
+      expression: $.data.id
+      expected: 0
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: dameng_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: DAMENG
+    - operator: eq
+      target: body
+      expression: $.data.status
+      expected: CONNECTED
+  - name: get_dameng_datasource_detail - 保存成功后查询数据源详情，确认达梦数据源信息和启用状态已落库
+    id: get_dameng_datasource_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_dameng_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${add_dameng_datasource_data_id}
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: dameng_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: DAMENG
+    - operator: eq
+      target: body
+      expression: $.data.status
+      expected: 1
+    - operator: eq
+      target: body
+      expression: $.data.host
+      expected: ${DAMENG_HOST}
+    - operator: eq
+      target: body
+      expression: $.data.databaseName
+      expected: ${DAMENG_DATABASE}
+    - operator: eq
+      target: body
+      expression: $.data.username
+      expected: ${DAMENG_USERNAME}
+  - name: query_dameng_datasource_list - 返回数据源列表后按名称查询，确认新创建达梦数据源展示在列表中且状态为启用
+    id: query_dameng_datasource_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: DAMENG
+        name: dameng_auto_case_datasource_${RUN_ID}
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].name
+      expected: dameng_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.list[0].type
+      expected: DAMENG
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: CONNECTED

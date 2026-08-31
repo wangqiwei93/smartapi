@@ -1,0 +1,34 @@
+# 交付调用 API
+# 执行: python -m pytest testcases/testapi --smartapi-env environments/testapi.yaml
+name: "交付调用 API"
+description: "数据IPO 交付平台-交付调用接口（/api/delivery/invoke/api/{deliveryNo}）"
+tags:
+  - testapi
+  - delivery
+  - invoke
+  - smoke
+base_url: "http://192.168.3.96:88"
+variables:
+  delivery_no: "${DELIVERY_NO}"
+  service_id: "${SERVICE_ID}"
+  id_number: "${ID_NUMBER}"
+
+steps:
+  - id: invoke_delivery_api
+    name: "步骤1 - 调用交付 API"
+    request:
+      method: POST
+      url: "/api/delivery/invoke/api/${delivery_no}"
+      headers:
+        Authorization: "Bearer ${DELIVERY_API_TOKEN}"
+        Content-Type: "application/json"
+      body:
+        inputs:
+          id_number: "${id_number}"
+        service_id: "${service_id}"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        operator: is_not_null

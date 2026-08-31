@@ -1,0 +1,17 @@
+# 氚2.0管理后台 - 测试环境配置
+name: "test_admin"
+base_url: "https://test-rwa-saas-admin.dq.shuqinkeji.cn"
+variables:
+  env_name: "test_admin"
+  base_url: "https://test-rwa-saas-admin.dq.shuqinkeji.cn"
+  debug: true
+  timeout: 30
+  # 测试账号
+  admin_username: "admin"
+  admin_password: "bMAt/Y1Sgp2vf5xQEMRClA=="
+  # 测试数据
+  project_id: 1
+  tenant_id: 1
+  investor_id: 1
+  chain_id: 1
+  chain_name: "ETH"

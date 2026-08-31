@@ -1,8 +1,6 @@
 """数据提取器单元测试"""
 
-import pytest
-
-from smartapi.core.extractor import DataExtractor, ExtractError
+from smartapi.core.extractor import DataExtractor
 from smartapi.core.models import ExtractConfig, ExtractType
 
 
@@ -78,6 +76,11 @@ class TestDataExtractor:
         config = ExtractConfig(name="req_id", type=ExtractType.HEADER, expression="X-Request-Id")
         result = DataExtractor.extract(config, None, {"X-Request-Id": "req-001"}, "")
         assert result == "req-001"
+
+    def test_extract_body_base64_config(self):
+        config = ExtractConfig(name="captcha_base64", type=ExtractType.BODY_BASE64, expression="$")
+        result = DataExtractor.extract(config, None, {}, "", b"\x89PNG\r\n\x1a\ncaptcha")
+        assert result == "iVBORw0KGgpjYXB0Y2hh"
 
     def test_extract_default_value(self):
         config = ExtractConfig(

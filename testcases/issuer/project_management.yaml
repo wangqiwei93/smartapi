@@ -1,0 +1,160 @@
+name: "发行人端项目管理模块"
+description: "链金坊SaaS发行人端项目管理接口测试"
+tags:
+  - issuer
+  - project
+  - management
+variables:
+  phone: "${phone}"
+
+steps:
+  - id: get_captcha
+    name: "步骤1 - 获取验证码图片"
+    request:
+      method: GET
+      url: "/api/tenant/verifyCode/getCaptcha"
+      headers:
+        User-Agent: "SmartAPI-Test/0.1"
+    extract:
+      - name: captcha_base64
+        type: jsonpath
+        expression: "$.data.img"
+      - name: captcha_uuid
+        type: jsonpath
+        expression: "$.data.uuid"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+
+  - id: login_by_password
+    name: "步骤2 - 手机号密码登录"
+    depends_on:
+      - get_captcha
+    retry: 12
+    retry_interval: 0.3
+    setup_script: |
+      from common.captcha_utils import ocr_captcha_from_step
+      ocr_captcha_from_step(
+          variables,
+          candidates_per_image=1,
+          base_url="https://test-rwa-saas-issuer.sq.shuqinkeji.cn",
+          client=client,
+          captcha_api_path="/api/tenant/verifyCode/getCaptcha",
+      )
+    request:
+      method: POST
+      url: "/api/tenant/auth/loginByPhoneAndPassword"
+      headers:
+        Content-Type: "application/json"
+      body:
+        phone: "${phone}"
+        password: "${password}"
+        code: "${captcha_result}"
+        uuid: "${captcha_uuid}"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.data.token"
+        operator: is_not_null
+      - target: body
+        expression: "$.data.expireTime"
+        operator: gt
+        expected: 0
+    extract:
+      - name: token
+        type: jsonpath
+        expression: "$.data.token"
+
+  - id: project_list
+    name: "步骤3 - 项目列表查询"
+    depends_on:
+      - login_by_password
+    request:
+      method: POST
+      url: "/api/tenant/project/page"
+      headers:
+        Authorization: "Bearer ${token}"
+        Content-Type: "application/json"
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.data.total"
+        operator: gte
+        expected: 0
+      - target: body
+        expression: "$.data.list"
+        operator: is_not_null
+    extract:
+      - name: project_id
+        type: jsonpath
+        expression: "$.data.list[0].id"
+
+  - id: project_detail
+    name: "步骤4 - 项目详情"
+    depends_on:
+      - project_list
+    skip_if:
+      variable: "project_id"
+      operator: "not_exists"
+    request:
+      method: GET
+      url: "/api/tenant/project/detail"
+      headers:
+        Authorization: "Bearer ${token}"
+      params:
+        projectId: "${project_id}"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.data.id"
+        operator: eq
+        expected: "${project_id}"
+
+  - id: project_dashboard
+    name: "步骤5 - 项目数据看板"
+    depends_on:
+      - project_list
+    skip_on:
+      - condition: "${project_id} is null"
+        reason: "无项目数据"
+    request:
+      method: GET
+      url: "/api/tenant/project/dashboard/url"
+      headers:
+        Authorization: "Bearer ${token}"
+      params:
+        projectId: "${project_id}"
+    asserts:
+      - target: status_code
+        operator: eq
+        expected: 200
+      - target: body
+        expression: "$.code"
+        operator: eq
+        expected: 200

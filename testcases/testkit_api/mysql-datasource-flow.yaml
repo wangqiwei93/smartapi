@@ -1,0 +1,402 @@
+# 由 testkit_bridge_api/cases/mysql-datasource-flow.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: MYSQL_DATABASE, MYSQL_HOST, MYSQL_PASSWORD, MYSQL_PORT, MYSQL_TABLE_NAME, MYSQL_USERNAME, RUN_ID
+# 含 encrypt_json 的步骤: test_mysql_connection | add_mysql_datasource | test_mysql_connection_invalid_host | add_mysql_datasource_missing_name | add_datasource_invalid_type
+# 原 on_failure: continue 的用例: MySQL数据源测试连接主机不可达失败 | 新增MySQL数据源缺少名称失败 | 新增数据源类型非法失败 | 查询不存在的数据源详情失败 | 未登录查询MySQL数据源表列表失败
+name: mysql-datasource-flow
+description: 由 testkit_bridge_api/cases/mysql-datasource-flow.yaml 自动转换为 smartapi 格式
+tags:
+- smoke
+- datasource
+- mysql
+- flow
+- negative
+- required
+- enum
+- detail
+- auth
+test_cases:
+- name: MySQL数据源测试连接新增查询表和字段完整流程成功
+  id: mysql_datasource_create_full_flow_success
+  tags:
+  - smoke
+  - datasource
+  - mysql
+  - flow
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: test_mysql_connection
+    id: test_mysql_connection
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+  - name: add_mysql_datasource
+    id: add_mysql_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: mysql_auto_case_datasource_${RUN_ID}
+        type: MYSQL
+        description: 接口自动化创建的MySQL测试数据源
+        config:
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: datasource_name
+      type: jsonpath
+      expression: $.data.name
+    - name: add_mysql_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: gt
+      target: body
+      expression: $.data.id
+      expected: 0
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: mysql_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: MYSQL
+  - name: get_mysql_datasource_detail
+    id: get_mysql_datasource_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_mysql_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${add_mysql_datasource_data_id}
+    - operator: gt
+      target: body
+      expression: $.data.id
+      expected: 0
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: mysql_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: MYSQL
+    - operator: eq
+      target: body
+      expression: $.data.host
+      expected: ${MYSQL_HOST}
+    - operator: eq
+      target: body
+      expression: $.data.port
+      expected: 3306
+    - operator: eq
+      target: body
+      expression: $.data.databaseName
+      expected: ${MYSQL_DATABASE}
+    - operator: eq
+      target: body
+      expression: $.data.username
+      expected: ${MYSQL_USERNAME}
+  - name: query_mysql_datasource_list
+    id: query_mysql_datasource_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL
+        name: mysql_auto_case_datasource_${RUN_ID}
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 1
+    - operator: eq
+      target: body
+      expression: $.data.list[0].name
+      expected: mysql_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.list[0].type
+      expected: MYSQL
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: CONNECTED
+  - name: query_mysql_tables
+    id: query_mysql_tables
+    request:
+      method: GET
+      url: /api/edb/data/resource/tables/${add_mysql_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: query_mysql_table_fields
+    id: query_mysql_table_fields
+    request:
+      method: POST
+      url: /api/edb/data/resource/table/fields
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        datasourceId: ${add_mysql_datasource_data_id}
+        resourceType: MYSQL
+        tableName: ${MYSQL_TABLE_NAME}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+- name: MySQL数据源测试连接主机不可达失败
+  id: mysql_datasource_test_connection_invalid_host_fail
+  tags:
+  - datasource
+  - mysql
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: test_mysql_connection_invalid_host
+    id: test_mysql_connection_invalid_host
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          type: MYSQL
+          host: 192.0.2.1
+          port: 3306
+          database: demo_db
+          databaseName: demo_db
+          username: root
+          password: wrong_password
+          connectTimeout: 1000
+          poolSize: 1
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 新增MySQL数据源缺少名称失败
+  id: mysql_datasource_add_missing_name_fail
+  tags:
+  - datasource
+  - mysql
+  - negative
+  - required
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_mysql_datasource_missing_name
+    id: add_mysql_datasource_missing_name
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        description: 缺少数据源名称的负向用例
+        config:
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 新增数据源类型非法失败
+  id: mysql_datasource_add_invalid_type_fail
+  tags:
+  - datasource
+  - mysql
+  - negative
+  - enum
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_datasource_invalid_type
+    id: add_datasource_invalid_type
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: mysql_invalid_type_case_001
+        type: MYSQL_INVALID
+        description: 非法数据源类型负向用例
+        config:
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 查询不存在的数据源详情失败
+  id: mysql_datasource_detail_not_found_fail
+  tags:
+  - datasource
+  - mysql
+  - negative
+  - detail
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: get_not_found_datasource_detail
+    id: get_not_found_datasource_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 未登录查询MySQL数据源表列表失败
+  id: mysql_datasource_tables_without_token_fail
+  tags:
+  - datasource
+  - mysql
+  - auth
+  - negative
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: query_mysql_tables_without_token
+    id: query_mysql_tables_without_token
+    request:
+      method: GET
+      url: /api/edb/data/resource/tables/1
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning

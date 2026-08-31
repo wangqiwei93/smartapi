@@ -1,0 +1,3267 @@
+# 由 testkit_bridge_api/cases/datasource-management-from-testspec-20260528.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: API_BASIC_HOST, API_BASIC_PASSWORD, API_BASIC_TEST_PATH, API_BASIC_USERNAME, API_KEY_HOST, API_KEY_NAME, API_KEY_TEST_PATH, API_KEY_VALUE, DAMENG_DATABASE, DAMENG_HOST, DAMENG_PASSWORD, DAMENG_PORT, DAMENG_SCHEMA, DAMENG_USERNAME, KINGBASE_DATABASE, KINGBASE_HOST, KINGBASE_PASSWORD, KINGBASE_PORT, KINGBASE_SCHEMA, KINGBASE_USERNAME, MYSQL_DATABASE, MYSQL_HOST, MYSQL_PASSWORD, MYSQL_PORT, MYSQL_USERNAME, ORACLE_HOST, ORACLE_PASSWORD, ORACLE_PORT, ORACLE_SERVICE_NAME, ORACLE_SID, ORACLE_USERNAME, RUN_ID, SFTP_HOST, SFTP_PASSWORD, SFTP_PORT, SFTP_PRIVATE_KEY, SFTP_PRIVATE_KEY_PASSWORD, SFTP_ROOT_PATH, SFTP_USERNAME
+# 含 encrypt_json 的步骤: add_case_03_fixture - 创建本用例独立前置数据源 | add_case_07_fixture - 创建本用例独立前置数据源 | add_case_13_fixture - 创建本用例独立前置数据源 | add_case_14_fixture - 创建本用例独立前置数据源 | add_case_15_fixture - 创建本用例独立前置数据源 | add_min_length_name - 来源用例 数据源管理_202605280016: 数据源管理_新增数据源_名称长度边界 | add_over_length_name - 来源用例 数据源管理_202605280016: 数据源管理_新增数据源_名称长度边界 | add_invalid_numeric_boundary - 来源用例 数据源管理_202605280017: 数据源管理_新增数据源_端口超时连接池边界 | add_too_many_connection_params - 来源用例 数据源管理_202605280018: 数据源管理_新增数据源_扩展参数数量边界 | add_missing_name - 来源用例 数据源管理_202605280019: 数据源管理_新增数据源_基础必填缺失 | add_missing_type - 来源用例 数据源管理_202605280019: 数据源管理_新增数据源_基础必填缺失 | add_missing_config - 来源用例 数据源管理_202605280019: 数据源管理_新增数据源_基础必填缺失 | add_invalid_type - 来源用例 数据源管理_202605280020: 数据源管理_新增数据源_未支持类型拒绝 | add_oracle_missing_service - 来源用例 数据源管理_202605280021: 数据源管理_新增数据源_条件必填缺失拒绝 | add_api_missing_path - 来源用例 数据源管理_202605280021: 数据源管理_新增数据源_条件必填缺失拒绝 | add_case_22_fixture - 创建本用例独立前置数据源 | add_duplicate_name - 来源用例 数据源管理_202605280022: 数据源管理_新增数据源_重复名称拒绝 | test_mysql_connection_success - 来源用例 数据源管理_202605280023: 数据源管理_测试连接_新配置连接成功 | add_case_24_fixture - 创建本用例独立前置数据源 | test_saved_datasource_connection - 来源用例 数据源管理_202605280024: 数据源管理_测试连接_已保存配置补齐成功 | test_api_invalid_method - 来源用例 数据源管理_202605280025: 数据源管理_测试连接_API请求配置边界 | test_api_path_without_slash - 来源用例 数据源管理_202605280025: 数据源管理_测试连接_API请求配置边界 | test_wrong_password - 来源用例 数据源管理_202605280026: 数据源管理_测试连接_认证失败处理 | test_unreachable_host_timeout - 来源用例 数据源管理_202605280027: 数据源管理_测试连接_网络不可达和超时处理 | test_not_found_datasource_connection - 来源用例 数据源管理_202605280028: 数据源管理_测试连接_无效数据源ID拒绝 | add_case_29_fixture - 创建本用例独立前置数据源 | test_saved_connection - 来源用例 数据源管理_202605280029: 数据源管理_测试连接_状态跨接口一致 | add_case_30_fixture - 创建本用例独立前置数据源 | edit_datasource_success - 来源用例 数据源管理_202605280030: 数据源管理_编辑数据源_编辑成功更新 | edit_id_mismatch - 来源用例 数据源管理_202605280031: 数据源管理_编辑数据源_路径和体内ID一致 | add_case_32_fixture - 创建本用例独立前置数据源 | edit_with_invalid_connection - 来源用例 数据源管理_202605280032: 数据源管理_编辑数据源_连接失败不更新 | edit_not_found - 来源用例 数据源管理_202605280033: 数据源管理_编辑数据源_不存在或重名拒绝 | add_case_34_fixture - 创建本用例独立前置数据源 | add_case_35_fixture - 创建本用例独立前置数据源 | add_case_37_fixture - 创建本用例独立前置数据源 | add_case_38_fixture - 创建本用例独立前置数据源 | add_case_39_fixture - 创建本用例独立前置数据源 | add_case_41_fixture - 创建本用例独立前置数据源 | test_then_get_detail - 来源用例 数据源管理_202605280041: 数据源管理_数据源详情_与操作结果一致 | wrong_password_error_no_secret - 来源用例 数据源管理_202605280043: 数据源管理_安全保护_错误信息不泄露敏感信息 | test_unreachable_host_timeout - 来源用例 数据源管理_202605280044: 数据源管理_安全保护_连接测试受超时约束
+# 原 on_failure: continue 的用例: 数据源管理_数据源查询_获取列表摘要信息 | 数据源管理_数据源查询_分页查询返回PageInfo | 数据源管理_数据源查询_名称类型状态组合筛选 | 数据源管理_数据源查询_空结果分页处理 | 数据源管理_数据源查询_非法分页参数处理 | 数据源管理_数据源查询_未支持筛选值处理 | 数据源管理_新增数据源_MYSQL新增成功 | 数据源管理_新增数据源_达梦和金仓新增成功 | 数据源管理_新增数据源_Oracle服务名方式新增 | 数据源管理_新增数据源_OracleSID方式新增 | 数据源管理_新增数据源_SFTP密码认证新增 | 数据源管理_新增数据源_SFTP私钥认证新增 | 数据源管理_新增数据源_API无认证新增 | 数据源管理_新增数据源_APIBasic认证新增 | 数据源管理_新增数据源_APIKey认证新增 | 数据源管理_新增数据源_名称长度边界 | 数据源管理_新增数据源_端口超时连接池边界 | 数据源管理_新增数据源_扩展参数数量边界 | 数据源管理_新增数据源_基础必填缺失 | 数据源管理_新增数据源_未支持类型拒绝 | 数据源管理_新增数据源_条件必填缺失拒绝 | 数据源管理_新增数据源_重复名称拒绝 | 数据源管理_测试连接_新配置连接成功 | 数据源管理_测试连接_已保存配置补齐成功 | 数据源管理_测试连接_API请求配置边界 | 数据源管理_测试连接_认证失败处理 | 数据源管理_测试连接_网络不可达和超时处理 | 数据源管理_测试连接_无效数据源ID拒绝 | 数据源管理_测试连接_状态跨接口一致 | 数据源管理_编辑数据源_编辑成功更新 | 数据源管理_编辑数据源_路径和体内ID一致 | 数据源管理_编辑数据源_连接失败不更新 | 数据源管理_编辑数据源_不存在或重名拒绝 | 数据源管理_删除断开_删除成功后列表不可见 | 数据源管理_删除断开_断开连接成功 | 数据源管理_删除断开_无效ID处理 | 数据源管理_删除断开_重复操作幂等 | 数据源管理_删除断开_操作后跨接口一致 | 数据源管理_数据源详情_返回完整信息 | 数据源管理_数据源详情_无效ID处理 | 数据源管理_数据源详情_与操作结果一致 | 数据源管理_安全保护_查询响应不返回敏感明文 | 数据源管理_安全保护_错误信息不泄露敏感信息 | 数据源管理_安全保护_连接测试受超时约束
+name: datasource-management-from-testspec-20260528
+description: 由 testkit_bridge_api/cases/datasource-management-from-testspec-20260528.yaml 自动转换为 smartapi 格式
+tags:
+- datasource
+- traceable-44
+- generated-from-testspec
+- p1
+- 冒烟
+- tp_dsm_query_001
+- p2
+- 正向
+- tp_dsm_query_002
+- tp_dsm_query_100
+- 边界
+- tp_dsm_query_101
+- p3
+- 负向
+- tp_dsm_query_200
+- tp_dsm_add_001
+- tp_dsm_add_002
+- tp_dsm_add_003
+- tp_dsm_add_004
+- tp_dsm_add_100
+- tp_dsm_add_101
+- tp_dsm_add_200
+- tp_dsm_add_201
+- tp_dsm_add_202
+- tp_dsm_test_001
+- tp_dsm_test_002
+- tp_dsm_test_100
+- tp_dsm_test_200
+- 异常
+- tp_dsm_sec_402
+- tp_dsm_test_201
+- tp_dsm_test_300
+- tp_dsm_edit_001
+- tp_dsm_edit_100
+- tp_dsm_edit_200
+- tp_dsm_edit_201
+- tp_dsm_remove_001
+- tp_dsm_remove_002
+- tp_dsm_remove_200
+- tp_dsm_remove_201
+- tp_dsm_remove_300
+- tp_dsm_detail_001
+- tp_dsm_detail_200
+- tp_dsm_detail_300
+- 其他
+- tp_dsm_sec_400
+- tp_dsm_sec_401
+test_cases:
+- name: 数据源管理_数据源查询_获取列表摘要信息
+  id: trace_数据源管理_202605280001
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 冒烟
+  - tp_dsm_query_001
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'query_datasource_list - 来源用例 数据源管理_202605280001: 数据源管理_数据源查询_获取列表摘要信息'
+    id: query_datasource_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据源管理_数据源查询_分页查询返回PageInfo
+  id: trace_数据源管理_202605280002
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 正向
+  - tp_dsm_query_002
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'query_datasource_page - 来源用例 数据源管理_202605280002: 数据源管理_数据源查询_分页查询返回PageInfo'
+    id: query_datasource_page
+    request:
+      method: POST
+      url: /api/edb/datasource/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据源管理_数据源查询_名称类型状态组合筛选
+  id: trace_数据源管理_202605280003
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 正向
+  - tp_dsm_query_100
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_03_fixture - 创建本用例独立前置数据源
+    id: add_case_03_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_03_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_03_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'query_by_name_type_status - 来源用例 数据源管理_202605280003: 数据源管理_数据源查询_名称类型状态组合筛选'
+    id: query_by_name_type_status
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        name: dsm_tsp_03_${RUN_ID}
+        type: MYSQL
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 1
+      level: warning
+  - name: delete_case_03_fixture - 清理本用例创建的数据源
+    id: delete_case_03_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_03_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_数据源查询_空结果分页处理
+  id: trace_数据源管理_202605280004
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 边界
+  - tp_dsm_query_100
+  - tp_dsm_query_101
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'query_empty_result - 来源用例 数据源管理_202605280004: 数据源管理_数据源查询_空结果分页处理'
+    id: query_empty_result
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        name: dsm_not_exists_4_${RUN_ID}
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+- name: 数据源管理_数据源查询_非法分页参数处理
+  id: trace_数据源管理_202605280005
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p3
+  - 负向
+  - tp_dsm_query_101
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'query_invalid_page_args - 来源用例 数据源管理_202605280005: 数据源管理_数据源查询_非法分页参数处理'
+    id: query_invalid_page_args
+    request:
+      method: POST
+      url: /api/edb/datasource/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: -1
+        pageSize: 100000
+        type: MYSQL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 500
+      level: warning
+- name: 数据源管理_数据源查询_未支持筛选值处理
+  id: trace_数据源管理_202605280006
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 负向
+  - tp_dsm_query_200
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'query_invalid_filter_value - 来源用例 数据源管理_202605280006: 数据源管理_数据源查询_未支持筛选值处理'
+    id: query_invalid_filter_value
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL_INVALID
+        status: UNKNOWN
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 500
+      level: warning
+- name: 数据源管理_新增数据源_MYSQL新增成功
+  id: trace_数据源管理_202605280007
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 冒烟
+  - tp_dsm_add_001
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_07_fixture - 创建本用例独立前置数据源
+    id: add_case_07_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_07_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_07_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'get_created_mysql_detail - 来源用例 数据源管理_202605280007: 数据源管理_新增数据源_MYSQL新增成功'
+    id: get_created_mysql_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_case_07_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: dsm_tsp_07_${RUN_ID}
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: MYSQL
+      level: warning
+  - name: delete_case_07_fixture - 清理本用例创建的数据源
+    id: delete_case_07_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_07_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_达梦和金仓新增成功
+  id: trace_数据源管理_202605280008
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_add_001
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_08_dameng_fixture - 创建本用例独立前置数据源
+    id: add_case_08_dameng_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_08_${RUN_ID}_dm
+        type: DAMENG
+        description: traceable 1:1 case
+        config:
+          type: DAMENG
+          host: ${DAMENG_HOST}
+          port: ${DAMENG_PORT}
+          database: ${DAMENG_DATABASE}
+          databaseName: ${DAMENG_DATABASE}
+          username: ${DAMENG_USERNAME}
+          password: ${DAMENG_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+          schema: ${DAMENG_SCHEMA}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_08_dameng_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: add_case_08_kingbase_fixture - 创建本用例独立前置数据源
+    id: add_case_08_kingbase_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_08_${RUN_ID}_kb
+        type: KINGBASE
+        description: traceable 1:1 case
+        config:
+          type: KINGBASE
+          host: ${KINGBASE_HOST}
+          port: ${KINGBASE_PORT}
+          database: ${KINGBASE_DATABASE}
+          databaseName: ${KINGBASE_DATABASE}
+          username: ${KINGBASE_USERNAME}
+          password: ${KINGBASE_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+          schema: ${KINGBASE_SCHEMA}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_08_kingbase_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: delete_case_08_dameng_fixture - 清理本用例创建的数据源
+    id: delete_case_08_dameng_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_08_dameng_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_case_08_kingbase_fixture - 清理本用例创建的数据源
+    id: delete_case_08_kingbase_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_08_kingbase_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_Oracle服务名方式新增
+  id: trace_数据源管理_202605280009
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_add_002
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_09_fixture - 创建本用例独立前置数据源
+    id: add_case_09_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_09_${RUN_ID}
+        type: ORACLE
+        description: traceable 1:1 case
+        config:
+          type: ORACLE
+          host: ${ORACLE_HOST}
+          port: ${ORACLE_PORT}
+          username: ${ORACLE_USERNAME}
+          password: ${ORACLE_PASSWORD}
+          connectionType: SERVICE_NAME
+          serviceName: ${ORACLE_SERVICE_NAME}
+          connectionTimeout: 5000
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_09_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: delete_case_09_fixture - 清理本用例创建的数据源
+    id: delete_case_09_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_09_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_OracleSID方式新增
+  id: trace_数据源管理_202605280010
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_add_002
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_10_fixture - 创建本用例独立前置数据源
+    id: add_case_10_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_10_${RUN_ID}
+        type: ORACLE
+        description: traceable 1:1 case
+        config:
+          type: ORACLE
+          host: ${ORACLE_HOST}
+          port: ${ORACLE_PORT}
+          username: ${ORACLE_USERNAME}
+          password: ${ORACLE_PASSWORD}
+          connectionType: SID
+          sid: ${ORACLE_SID}
+          connectionTimeout: 5000
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_10_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: delete_case_10_fixture - 清理本用例创建的数据源
+    id: delete_case_10_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_10_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_SFTP密码认证新增
+  id: trace_数据源管理_202605280011
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_add_003
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_11_fixture - 创建本用例独立前置数据源
+    id: add_case_11_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_11_${RUN_ID}
+        type: SFTP
+        description: traceable 1:1 case
+        config:
+          type: SFTP
+          host: ${SFTP_HOST}
+          port: ${SFTP_PORT}
+          username: ${SFTP_USERNAME}
+          password: ${SFTP_PASSWORD}
+          authType: PASSWORD
+          rootPath: ${SFTP_ROOT_PATH}
+          connectionTimeout: 60000
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_11_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+      level: warning
+  - name: delete_case_11_fixture - 清理本用例创建的数据源
+    id: delete_case_11_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_11_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_SFTP私钥认证新增
+  id: trace_数据源管理_202605280012
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_add_003
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_12_fixture - 创建本用例独立前置数据源
+    id: add_case_12_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_12_${RUN_ID}
+        type: SFTP
+        description: traceable 1:1 case
+        config:
+          type: SFTP
+          host: ${SFTP_HOST}
+          port: ${SFTP_PORT}
+          username: ${SFTP_USERNAME}
+          privateKey: ${SFTP_PRIVATE_KEY}
+          privateKeyPassword: ${SFTP_PRIVATE_KEY_PASSWORD}
+          authType: PRIVATE_KEY
+          rootPath: ${SFTP_ROOT_PATH}
+          connectionTimeout: 60000
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_12_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+      level: warning
+  - name: delete_case_12_fixture - 清理本用例创建的数据源
+    id: delete_case_12_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_12_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_API无认证新增
+  id: trace_数据源管理_202605280013
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_add_004
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_13_fixture - 创建本用例独立前置数据源
+    id: add_case_13_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_13_${RUN_ID}
+        type: API
+        description: traceable 1:1 case
+        config:
+          type: API
+          protocol: HTTPS
+          host: newips.netnotary.cn
+          domain: newips.netnotary.cn
+          authType: NONE
+          connectionTimeout: 30000
+          retryCount: 3
+          testConfig:
+            method: GET
+            path: /shimakaze/query/attestation/file
+            queryParams:
+              pageNum: '1'
+              pageSize: '10'
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_13_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: delete_case_13_fixture - 清理本用例创建的数据源
+    id: delete_case_13_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_13_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_APIBasic认证新增
+  id: trace_数据源管理_202605280014
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_add_004
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_14_fixture - 创建本用例独立前置数据源
+    id: add_case_14_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_14_${RUN_ID}
+        type: API
+        description: traceable 1:1 case
+        config:
+          type: API
+          protocol: HTTPS
+          host: ${API_BASIC_HOST}
+          authType: BASIC
+          username: ${API_BASIC_USERNAME}
+          password: ${API_BASIC_PASSWORD}
+          testConfig:
+            method: GET
+            path: ${API_BASIC_TEST_PATH}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_14_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: delete_case_14_fixture - 清理本用例创建的数据源
+    id: delete_case_14_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_14_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_APIKey认证新增
+  id: trace_数据源管理_202605280015
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_add_004
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_15_fixture - 创建本用例独立前置数据源
+    id: add_case_15_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_15_${RUN_ID}
+        type: API
+        description: traceable 1:1 case
+        config:
+          type: API
+          protocol: HTTPS
+          host: ${API_KEY_HOST}
+          authType: API_KEY
+          apiKeyName: ${API_KEY_NAME}
+          apiKeyValue: ${API_KEY_VALUE}
+          testConfig:
+            method: GET
+            path: ${API_KEY_TEST_PATH}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_15_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: delete_case_15_fixture - 清理本用例创建的数据源
+    id: delete_case_15_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_15_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_名称长度边界
+  id: trace_数据源管理_202605280016
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 边界
+  - tp_dsm_add_100
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'add_min_length_name - 来源用例 数据源管理_202605280016: 数据源管理_新增数据源_名称长度边界'
+    id: add_min_length_name
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: b_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'add_over_length_name - 来源用例 数据源管理_202605280016: 数据源管理_新增数据源_名称长度边界'
+    id: add_over_length_name
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_端口超时连接池边界
+  id: trace_数据源管理_202605280017
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 边界
+  - tp_dsm_add_100
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'add_invalid_numeric_boundary - 来源用例 数据源管理_202605280017: 数据源管理_新增数据源_端口超时连接池边界'
+    id: add_invalid_numeric_boundary
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_17_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: 65536
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 300001
+          connectTimeout: 5000
+          poolSize: 101
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_扩展参数数量边界
+  id: trace_数据源管理_202605280018
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 边界
+  - tp_dsm_add_101
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'add_too_many_connection_params - 来源用例 数据源管理_202605280018: 数据源管理_新增数据源_扩展参数数量边界'
+    id: add_too_many_connection_params
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_18_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams:
+            k0: v0
+            k1: v1
+            k2: v2
+            k3: v3
+            k4: v4
+            k5: v5
+            k6: v6
+            k7: v7
+            k8: v8
+            k9: v9
+            k10: v10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_基础必填缺失
+  id: trace_数据源管理_202605280019
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 负向
+  - tp_dsm_add_200
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'add_missing_name - 来源用例 数据源管理_202605280019: 数据源管理_新增数据源_基础必填缺失'
+    id: add_missing_name
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'add_missing_type - 来源用例 数据源管理_202605280019: 数据源管理_新增数据源_基础必填缺失'
+    id: add_missing_type
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_19_${RUN_ID}
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'add_missing_config - 来源用例 数据源管理_202605280019: 数据源管理_新增数据源_基础必填缺失'
+    id: add_missing_config
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_19_${RUN_ID}
+        type: MYSQL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_未支持类型拒绝
+  id: trace_数据源管理_202605280020
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 负向
+  - tp_dsm_add_200
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'add_invalid_type - 来源用例 数据源管理_202605280020: 数据源管理_新增数据源_未支持类型拒绝'
+    id: add_invalid_type
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_20_${RUN_ID}
+        type: MYSQL_INVALID
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_条件必填缺失拒绝
+  id: trace_数据源管理_202605280021
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 负向
+  - tp_dsm_add_201
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'add_oracle_missing_service - 来源用例 数据源管理_202605280021: 数据源管理_新增数据源_条件必填缺失拒绝'
+    id: add_oracle_missing_service
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_21_${RUN_ID}_ora
+        type: ORACLE
+        description: traceable 1:1 case
+        config:
+          type: ORACLE
+          host: ${ORACLE_HOST}
+          port: ${ORACLE_PORT}
+          username: ${ORACLE_USERNAME}
+          password: ${ORACLE_PASSWORD}
+          connectionType: SERVICE_NAME
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'add_sftp_missing_password - 来源用例 数据源管理_202605280021: 数据源管理_新增数据源_条件必填缺失拒绝'
+    id: add_sftp_missing_password
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_21_${RUN_ID}_sftp
+        type: SFTP
+        description: traceable 1:1 case
+        config:
+          type: SFTP
+          host: ${SFTP_HOST}
+          port: ${SFTP_PORT}
+          username: ${SFTP_USERNAME}
+          authType: PASSWORD
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'add_api_missing_path - 来源用例 数据源管理_202605280021: 数据源管理_新增数据源_条件必填缺失拒绝'
+    id: add_api_missing_path
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_21_${RUN_ID}_api
+        type: API
+        description: traceable 1:1 case
+        config:
+          type: API
+          protocol: HTTPS
+          host: newips.netnotary.cn
+          authType: NONE
+          testConfig:
+            method: GET
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_新增数据源_重复名称拒绝
+  id: trace_数据源管理_202605280022
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 负向
+  - tp_dsm_add_202
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_22_fixture - 创建本用例独立前置数据源
+    id: add_case_22_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_22_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_22_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'add_duplicate_name - 来源用例 数据源管理_202605280022: 数据源管理_新增数据源_重复名称拒绝'
+    id: add_duplicate_name
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_22_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_case_22_fixture - 清理本用例创建的数据源
+    id: delete_case_22_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_22_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_测试连接_新配置连接成功
+  id: trace_数据源管理_202605280023
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 冒烟
+  - tp_dsm_test_001
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'test_mysql_connection_success - 来源用例 数据源管理_202605280023: 数据源管理_测试连接_新配置连接成功'
+    id: test_mysql_connection_success
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_测试连接_已保存配置补齐成功
+  id: trace_数据源管理_202605280024
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_test_002
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_24_fixture - 创建本用例独立前置数据源
+    id: add_case_24_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_24_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_24_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'test_saved_datasource_connection - 来源用例 数据源管理_202605280024: 数据源管理_测试连接_已保存配置补齐成功'
+    id: test_saved_datasource_connection
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          id: ${add_case_24_fixture_data_id}
+          type: MYSQL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_case_24_fixture - 清理本用例创建的数据源
+    id: delete_case_24_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_24_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_测试连接_API请求配置边界
+  id: trace_数据源管理_202605280025
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 边界
+  - tp_dsm_test_100
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'test_api_invalid_method - 来源用例 数据源管理_202605280025: 数据源管理_测试连接_API请求配置边界'
+    id: test_api_invalid_method
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: API
+        config:
+          type: API
+          protocol: HTTPS
+          host: newips.netnotary.cn
+          authType: NONE
+          testConfig:
+            method: PUT
+            path: /shimakaze/query/attestation/file
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'test_api_path_without_slash - 来源用例 数据源管理_202605280025: 数据源管理_测试连接_API请求配置边界'
+    id: test_api_path_without_slash
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: API
+        config:
+          type: API
+          protocol: HTTPS
+          host: newips.netnotary.cn
+          authType: NONE
+          testConfig:
+            method: GET
+            path: shimakaze/query/attestation/file
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_测试连接_认证失败处理
+  id: trace_数据源管理_202605280026
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 负向
+  - tp_dsm_test_200
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'test_wrong_password - 来源用例 数据源管理_202605280026: 数据源管理_测试连接_认证失败处理'
+    id: test_wrong_password
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          type: MYSQL
+          host: 192.0.2.1
+          port: 3306
+          database: demo_db
+          databaseName: demo_db
+          username: root
+          password: wrong_password_secret_value
+          connectionTimeout: 1000
+          connectTimeout: 1000
+          poolSize: 1
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.message
+      expected: wrong_password_secret_value
+      level: warning
+- name: 数据源管理_测试连接_网络不可达和超时处理
+  id: trace_数据源管理_202605280027
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 异常
+  - tp_dsm_test_200
+  - tp_dsm_sec_402
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'test_unreachable_host_timeout - 来源用例 数据源管理_202605280027: 数据源管理_测试连接_网络不可达和超时处理'
+    id: test_unreachable_host_timeout
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          type: MYSQL
+          host: 192.0.2.1
+          port: 3306
+          database: demo_db
+          databaseName: demo_db
+          username: root
+          password: wrong_password_secret_value
+          connectionTimeout: 1000
+          connectTimeout: 1000
+          poolSize: 1
+          connectionParams: {}
+      timeout: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_测试连接_无效数据源ID拒绝
+  id: trace_数据源管理_202605280028
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 负向
+  - tp_dsm_test_201
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'test_not_found_datasource_connection - 来源用例 数据源管理_202605280028: 数据源管理_测试连接_无效数据源ID拒绝'
+    id: test_not_found_datasource_connection
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          id: 999999999
+          type: MYSQL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_测试连接_状态跨接口一致
+  id: trace_数据源管理_202605280029
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_test_300
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_29_fixture - 创建本用例独立前置数据源
+    id: add_case_29_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_29_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_29_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'test_saved_connection - 来源用例 数据源管理_202605280029: 数据源管理_测试连接_状态跨接口一致'
+    id: test_saved_connection
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          id: ${add_case_29_fixture_data_id}
+          type: MYSQL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'get_detail_after_test - 来源用例 数据源管理_202605280029: 数据源管理_测试连接_状态跨接口一致'
+    id: get_detail_after_test
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_case_29_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.status
+      operator: is_not_null
+  - name: delete_case_29_fixture - 清理本用例创建的数据源
+    id: delete_case_29_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_29_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_编辑数据源_编辑成功更新
+  id: trace_数据源管理_202605280030
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_edit_001
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_30_fixture - 创建本用例独立前置数据源
+    id: add_case_30_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_30_${RUN_ID}_before
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_30_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'edit_datasource_success - 来源用例 数据源管理_202605280030: 数据源管理_编辑数据源_编辑成功更新'
+    id: edit_datasource_success
+    request:
+      method: POST
+      url: /api/edb/datasource/edit/${add_case_30_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        datasourceId: ${add_case_30_fixture_data_id}
+        name: dsm_tsp_30_${RUN_ID}_after
+        type: MYSQL
+        description: 编辑后的数据源
+        configJson:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'get_edited_detail - 来源用例 数据源管理_202605280030: 数据源管理_编辑数据源_编辑成功更新'
+    id: get_edited_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_case_30_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: dsm_tsp_30_${RUN_ID}_after
+      level: warning
+  - name: delete_case_30_fixture - 清理本用例创建的数据源
+    id: delete_case_30_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_30_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_编辑数据源_路径和体内ID一致
+  id: trace_数据源管理_202605280031
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 边界
+  - tp_dsm_edit_100
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'edit_id_mismatch - 来源用例 数据源管理_202605280031: 数据源管理_编辑数据源_路径和体内ID一致'
+    id: edit_id_mismatch
+    request:
+      method: POST
+      url: /api/edb/datasource/edit/1
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        datasourceId: 2
+        name: dsm_tsp_31_${RUN_ID}
+        type: MYSQL
+        configJson:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_编辑数据源_连接失败不更新
+  id: trace_数据源管理_202605280032
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 负向
+  - tp_dsm_edit_200
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_32_fixture - 创建本用例独立前置数据源
+    id: add_case_32_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_32_${RUN_ID}_before
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_32_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'edit_with_invalid_connection - 来源用例 数据源管理_202605280032: 数据源管理_编辑数据源_连接失败不更新'
+    id: edit_with_invalid_connection
+    request:
+      method: POST
+      url: /api/edb/datasource/edit/${add_case_32_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        datasourceId: ${add_case_32_fixture_data_id}
+        name: dsm_tsp_32_${RUN_ID}_after
+        type: MYSQL
+        configJson:
+          type: MYSQL
+          host: 192.0.2.1
+          port: 3306
+          database: demo_db
+          databaseName: demo_db
+          username: root
+          password: wrong_password_secret_value
+          connectionTimeout: 1000
+          connectTimeout: 1000
+          poolSize: 1
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'get_detail_after_failed_edit - 来源用例 数据源管理_202605280032: 数据源管理_编辑数据源_连接失败不更新'
+    id: get_detail_after_failed_edit
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_case_32_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.data.name
+      expected: dsm_tsp_32_${RUN_ID}_after
+      level: warning
+  - name: delete_case_32_fixture - 清理本用例创建的数据源
+    id: delete_case_32_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_32_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_编辑数据源_不存在或重名拒绝
+  id: trace_数据源管理_202605280033
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 负向
+  - tp_dsm_edit_201
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'edit_not_found - 来源用例 数据源管理_202605280033: 数据源管理_编辑数据源_不存在或重名拒绝'
+    id: edit_not_found
+    request:
+      method: POST
+      url: /api/edb/datasource/edit/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        datasourceId: 999999999
+        name: dsm_tsp_33_${RUN_ID}
+        type: MYSQL
+        configJson:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_删除断开_删除成功后列表不可见
+  id: trace_数据源管理_202605280034
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_remove_001
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_34_fixture - 创建本用例独立前置数据源
+    id: add_case_34_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_34_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_34_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'delete_datasource - 来源用例 数据源管理_202605280034: 数据源管理_删除断开_删除成功后列表不可见'
+    id: delete_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_34_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'query_after_delete - 来源用例 数据源管理_202605280034: 数据源管理_删除断开_删除成功后列表不可见'
+    id: query_after_delete
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        name: dsm_tsp_34_${RUN_ID}
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+- name: 数据源管理_删除断开_断开连接成功
+  id: trace_数据源管理_202605280035
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_remove_002
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_35_fixture - 创建本用例独立前置数据源
+    id: add_case_35_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_35_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_35_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'disconnect_datasource - 来源用例 数据源管理_202605280035: 数据源管理_删除断开_断开连接成功'
+    id: disconnect_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_case_35_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.disconnectedAt
+      operator: is_not_null
+  - name: delete_case_35_fixture - 清理本用例创建的数据源
+    id: delete_case_35_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_35_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_删除断开_无效ID处理
+  id: trace_数据源管理_202605280036
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 负向
+  - tp_dsm_remove_200
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'get_not_found_detail - 来源用例 数据源管理_202605280036: 数据源管理_删除断开_无效ID处理'
+    id: get_not_found_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'disconnect_not_found - 来源用例 数据源管理_202605280036: 数据源管理_删除断开_无效ID处理'
+    id: disconnect_not_found
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'delete_not_found - 来源用例 数据源管理_202605280036: 数据源管理_删除断开_无效ID处理'
+    id: delete_not_found
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_删除断开_重复操作幂等
+  id: trace_数据源管理_202605280037
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p3
+  - 负向
+  - tp_dsm_remove_201
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_37_fixture - 创建本用例独立前置数据源
+    id: add_case_37_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_37_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_37_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'delete_first_time - 来源用例 数据源管理_202605280037: 数据源管理_删除断开_重复操作幂等'
+    id: delete_first_time
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_37_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'delete_second_time - 来源用例 数据源管理_202605280037: 数据源管理_删除断开_重复操作幂等'
+    id: delete_second_time
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_37_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 500
+      level: warning
+- name: 数据源管理_删除断开_操作后跨接口一致
+  id: trace_数据源管理_202605280038
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 正向
+  - tp_dsm_remove_300
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_38_fixture - 创建本用例独立前置数据源
+    id: add_case_38_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_38_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_38_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'disconnect_then_query_detail - 来源用例 数据源管理_202605280038: 数据源管理_删除断开_操作后跨接口一致'
+    id: disconnect_then_query_detail
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_case_38_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'get_after_disconnect - 来源用例 数据源管理_202605280038: 数据源管理_删除断开_操作后跨接口一致'
+    id: get_after_disconnect
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_case_38_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.status
+      operator: is_not_null
+  - name: delete_case_38_fixture - 清理本用例创建的数据源
+    id: delete_case_38_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_38_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_数据源详情_返回完整信息
+  id: trace_数据源管理_202605280039
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_detail_001
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_39_fixture - 创建本用例独立前置数据源
+    id: add_case_39_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_39_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_39_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'get_datasource_detail - 来源用例 数据源管理_202605280039: 数据源管理_数据源详情_返回完整信息'
+    id: get_datasource_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_case_39_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - target: body
+      expression: $.data.name
+      operator: is_not_null
+    - target: body
+      expression: $.data.type
+      operator: is_not_null
+  - name: delete_case_39_fixture - 清理本用例创建的数据源
+    id: delete_case_39_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_39_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_数据源详情_无效ID处理
+  id: trace_数据源管理_202605280040
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 负向
+  - tp_dsm_detail_200
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'get_not_found_detail - 来源用例 数据源管理_202605280040: 数据源管理_数据源详情_无效ID处理'
+    id: get_not_found_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'disconnect_not_found - 来源用例 数据源管理_202605280040: 数据源管理_数据源详情_无效ID处理'
+    id: disconnect_not_found
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'delete_not_found - 来源用例 数据源管理_202605280040: 数据源管理_数据源详情_无效ID处理'
+    id: delete_not_found
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_数据源详情_与操作结果一致
+  id: trace_数据源管理_202605280041
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 正向
+  - tp_dsm_detail_300
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_case_41_fixture - 创建本用例独立前置数据源
+    id: add_case_41_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_tsp_41_${RUN_ID}
+        type: MYSQL
+        description: traceable 1:1 case
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_case_41_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: 'test_then_get_detail - 来源用例 数据源管理_202605280041: 数据源管理_数据源详情_与操作结果一致'
+    id: test_then_get_detail
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          id: ${add_case_41_fixture_data_id}
+          type: MYSQL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: 'get_detail_after_operation - 来源用例 数据源管理_202605280041: 数据源管理_数据源详情_与操作结果一致'
+    id: get_detail_after_operation
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_case_41_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: dsm_tsp_41_${RUN_ID}
+      level: warning
+  - name: delete_case_41_fixture - 清理本用例创建的数据源
+    id: delete_case_41_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_case_41_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理_安全保护_查询响应不返回敏感明文
+  id: trace_数据源管理_202605280042
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 其他
+  - tp_dsm_sec_400
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'query_page_no_plaintext_secret - 来源用例 数据源管理_202605280042: 数据源管理_安全保护_查询响应不返回敏感明文'
+    id: query_page_no_plaintext_secret
+    request:
+      method: POST
+      url: /api/edb/datasource/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${MYSQL_PASSWORD}
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${SFTP_PASSWORD}
+      level: warning
+- name: 数据源管理_安全保护_错误信息不泄露敏感信息
+  id: trace_数据源管理_202605280043
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p1
+  - 异常
+  - tp_dsm_sec_401
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'wrong_password_error_no_secret - 来源用例 数据源管理_202605280043: 数据源管理_安全保护_错误信息不泄露敏感信息'
+    id: wrong_password_error_no_secret
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          type: MYSQL
+          host: 192.0.2.1
+          port: 3306
+          database: demo_db
+          databaseName: demo_db
+          username: root
+          password: wrong_password_secret_value
+          connectionTimeout: 1000
+          connectTimeout: 1000
+          poolSize: 1
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.message
+      expected: wrong_password_secret_value
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.message
+      expected: Exception
+      level: warning
+- name: 数据源管理_安全保护_连接测试受超时约束
+  id: trace_数据源管理_202605280044
+  tags:
+  - datasource
+  - traceable-44
+  - generated-from-testspec
+  - p2
+  - 异常
+  - tp_dsm_sec_402
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: 'test_unreachable_host_timeout - 来源用例 数据源管理_202605280044: 数据源管理_安全保护_连接测试受超时约束'
+    id: test_unreachable_host_timeout
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          type: MYSQL
+          host: 192.0.2.1
+          port: 3306
+          database: demo_db
+          databaseName: demo_db
+          username: root
+          password: wrong_password_secret_value
+          connectionTimeout: 1000
+          connectTimeout: 1000
+          poolSize: 1
+          connectionParams: {}
+      timeout: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning

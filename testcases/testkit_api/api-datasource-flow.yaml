@@ -1,0 +1,226 @@
+# 由 testkit_bridge_api/cases/api-datasource-flow.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）已映射为 encrypt_body: true（AES-CBC，key/iv 取环境变量 encrypt_key / encrypt_iv）
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: RUN_ID
+# 含 encrypt_json 的步骤: test_api_connection - 选择 API 类型并填写协议、域名、认证方式、请求方法和接口路径后，点击测试连接并校验连接成功 | add_api_datasource - 测试连接成功后点击保存，创建 API 数据源并提取新数据源 ID 和名称
+name: api-datasource-flow
+description: 由 testkit_bridge_api/cases/api-datasource-flow.yaml 自动转换为 smartapi 格式
+tags:
+- smoke
+- datasource
+- api
+- flow
+test_cases:
+- name: API数据源完整创建流程成功
+  id: api_datasource_create_full_flow_success
+  tags:
+  - smoke
+  - datasource
+  - api
+  - flow
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: test_api_connection - 选择 API 类型并填写协议、域名、认证方式、请求方法和接口路径后，点击测试连接并校验连接成功
+    id: test_api_connection
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: API
+        config:
+          type: API
+          name: api_auto_case_datasource_${RUN_ID}
+          protocol: HTTPS
+          host: newips.netnotary.cn
+          domain: newips.netnotary.cn
+          authType: NONE
+          connectTimeout: 30000
+          connectionTimeout: 30000
+          retryCount: 3
+          testConfig:
+            method: GET
+            path: /shimakaze/query/attestation/file
+            queryParams:
+              pageNum: '1'
+              pageSize: '10'
+              fileHash: c31eded5b8516e036453f9844c6f9fcc2105b48e99a1e7832b5acc5bbb0fc4fb
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: add_api_datasource - 测试连接成功后点击保存，创建 API 数据源并提取新数据源 ID 和名称
+    id: add_api_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: api_auto_case_datasource_${RUN_ID}
+        type: API
+        description: 接口自动化创建的API测试数据源
+        config:
+          type: API
+          protocol: HTTPS
+          host: newips.netnotary.cn
+          domain: newips.netnotary.cn
+          authType: NONE
+          connectionTimeout: 30000
+          retryCount: 3
+          testConfig:
+            method: GET
+            path: /shimakaze/query/attestation/file
+            queryParams:
+              pageNum: '1'
+              pageSize: '10'
+              fileHash: c31eded5b8516e036453f9844c6f9fcc2105b48e99a1e7832b5acc5bbb0fc4fb
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: datasource_name
+      type: jsonpath
+      expression: $.data.name
+    - name: add_api_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: gt
+      target: body
+      expression: $.data.id
+      expected: 0
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: api_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: API
+    - operator: eq
+      target: body
+      expression: $.data.status
+      expected: CONNECTED
+  - name: get_api_datasource_detail - 保存成功后查询数据源详情，确认完成页面对应的数据源信息和启用状态已落库
+    id: get_api_datasource_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_api_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${add_api_datasource_data_id}
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: api_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: API
+    - operator: eq
+      target: body
+      expression: $.data.status
+      expected: 1
+    - operator: eq
+      target: body
+      expression: $.data.protocol
+      expected: HTTPS
+    - operator: eq
+      target: body
+      expression: $.data.host
+      expected: newips.netnotary.cn
+  - name: query_api_datasource_list - 点击返回数据源列表后按名称查询，确认新创建 API 数据源展示在列表中且状态为启用
+    id: query_api_datasource_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: API
+        name: api_auto_case_datasource_${RUN_ID}
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].name
+      expected: api_auto_case_datasource_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.list[0].type
+      expected: API
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: CONNECTED
+  - name: api_datasource_in_resource_available_list - 查询数据资源可用 API 数据源列表，确认新建数据源可被数据资源使用
+    id: api_datasource_in_resource_available_list
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        pageNum: 1
+        pageSize: 999
+        type: API
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.list[0].name
+      expected: api_auto_case_datasource_${RUN_ID}

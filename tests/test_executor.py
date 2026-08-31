@@ -349,3 +349,40 @@ class TestSetupTeardown:
         assert result.success is True
         # setup(1) + main(1) + teardown(1) = 3 steps
         assert result.total_steps == 3
+
+
+class TestBranchExecution:
+    def test_branch_target_is_not_executed_twice(self, executor, monkeypatch):
+        calls = []
+
+        def fake_step(step):
+            calls.append(step.id)
+            from smartapi.core.models import StepResult
+            return StepResult(step_name=step.name, step_id=step.id)
+
+        monkeypatch.setattr(executor, "_execute_step_once", fake_step)
+        case = TestCaseConfig(
+            name="branch-once",
+            variables={"run_branch": "yes"},
+            steps=[
+                StepConfig(
+                    id="branch",
+                    name="branch",
+                    request=RequestConfig(method=HttpMethod.GET, url="/branch"),
+                    branch=BranchConfig(
+                        condition=Condition(variable="run_branch", operator=ConditionOperator.EQUALS, value="yes"),
+                        then_steps=["target"],
+                    ),
+                ),
+                StepConfig(
+                    id="target",
+                    name="target",
+                    request=RequestConfig(method=HttpMethod.GET, url="/target"),
+                ),
+            ],
+        )
+
+        result = executor.execute_test_case(case)
+
+        assert result.success
+        assert calls == ["branch", "target"]

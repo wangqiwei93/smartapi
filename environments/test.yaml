@@ -1,0 +1,7 @@
+# 测试环境配置
+name: "test"
+base_url: "https://test-rwa-saas-admin.sq.shuqinkeji.cn"
+variables:
+  env_name: "test"
+  debug: true
+  timeout: 30

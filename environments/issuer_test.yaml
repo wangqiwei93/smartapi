@@ -1,0 +1,8 @@
+name: "issuer_test"
+base_url: "https://test-rwa-saas-issuer.sq.shuqinkeji.cn"
+variables:
+  env_name: "issuer_test"
+  debug: true
+  timeout: 30
+  phone: "13216157536"
+  password: "99BGpzvLv1cN0+IdW4nnTA=="

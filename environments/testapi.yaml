@@ -1,0 +1,21 @@
+# 交付 API 平台 - 测试环境配置
+# 使用方法: python -m pytest testcases --smartapi-env environments/testapi.yaml
+# 用例中引用变量: ${DELIVERY_API_TOKEN}、${DELIVERY_NO} 等
+base_url: http://192.168.3.96:88
+headers: {}
+name: testapi
+variables:
+  env_name: "testapi"
+  debug: true
+  timeout: 30
+  # 交付 API 平台访问 Token（登录平台后从请求头 Authorization 中复制）
+  DELIVERY_API_TOKEN: 
+    eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJETzU5MTQ0MTQwME1BNTJYRTU2NzUxMjM0MVJKVUFaTFVNMTc4NzI5NjA4MDAxOSIsImxvZ2luX3VzZXJfa2V5IjoiMDM2OTUzYzQtNjg5Ny00M2MyLThiNGEtNDZjOTc1MjU2MWMwIn0.q_DaHEnBMRXZ2bEMC1csMXdHEozBzVvJ7vTLzWyqPt1siVNYIKQty9E7O9aQuUVJmivn3yJzYf7usFWbNV311Q
+  # 交付单号（测试数据）
+  DELIVERY_NO: DO591441400MA52XE567512341RJUAZLUM1787296080019
+  # 数据存证 - 身份证号（交付调用接口 inputs.id_number 测试数据）
+  # 注意: 值末尾必须保留 1 个空格，平台侧查询逻辑依赖该空格；YAML 无引号会丢弃尾部空格，故必须用双引号包裹
+
+  ID_NUMBER: "110101199001060000 "
+  # 交付服务 ID
+  SERVICE_ID: 4f2a8a4fed1347cca7dbb938aeab9fec

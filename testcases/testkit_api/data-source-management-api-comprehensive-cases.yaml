@@ -1,0 +1,2722 @@
+# 由 testkit_bridge_api/cases/data-source-management-api-comprehensive-cases.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: API_BASIC_HOST, API_BASIC_PASSWORD, API_BASIC_TEST_PATH, API_BASIC_USERNAME, API_KEY_HOST, API_KEY_NAME, API_KEY_TEST_PATH, API_KEY_VALUE, DAMENG_DATABASE, DAMENG_HOST, DAMENG_PASSWORD, DAMENG_PORT, DAMENG_SCHEMA, DAMENG_USERNAME, KINGBASE_DATABASE, KINGBASE_HOST, KINGBASE_PASSWORD, KINGBASE_PORT, KINGBASE_SCHEMA, KINGBASE_USERNAME, MYSQL_DATABASE, MYSQL_HOST, MYSQL_PASSWORD, MYSQL_PORT, MYSQL_USERNAME, ORACLE_HOST, ORACLE_PASSWORD, ORACLE_PORT, ORACLE_SERVICE_NAME, ORACLE_SID, ORACLE_USERNAME, RUN_ID, SFTP_HOST, SFTP_PASSWORD, SFTP_PORT, SFTP_PRIVATE_KEY, SFTP_PRIVATE_KEY_PASSWORD, SFTP_ROOT_PATH, SFTP_USERNAME
+# 含 encrypt_json 的步骤: test_mysql_connection_success - 使用 MYSQL 完整连接参数测试连接成功 | add_mysql_datasource - 新增 MYSQL 数据源并提取 ID | edit_mysql_datasource_success - 编辑名称和描述后校验详情一致 | add_dameng_datasource - 达梦数据源需支持 schema 字段 | add_kingbase_datasource - Kingbase 数据源需支持 schema 字段 | add_oracle_service_name_datasource - Oracle SERVICE_NAME 连接方式新增成功 | add_oracle_sid_datasource - Oracle SID 连接方式新增成功 | test_sftp_password_connection - 执行连接测试并校验响应：test_sftp_password_connection | add_sftp_password_datasource - 新增数据源并校验响应：add_sftp_password_datasource | add_sftp_private_key_datasource - SFTP 私钥认证新增成功且私钥不明文泄露 | test_api_none_connection_success - 执行连接测试并校验响应：test_api_none_connection_success | add_api_none_datasource - 新增数据源并校验响应：add_api_none_datasource | add_api_basic_datasource - 新增数据源并校验响应：add_api_basic_datasource | add_api_key_datasource - 新增数据源并校验响应：add_api_key_datasource | add_missing_name - 新增数据源并校验响应：add_missing_name | add_missing_type - 新增数据源并校验响应：add_missing_type | add_missing_config - 新增数据源并校验响应：add_missing_config | add_invalid_type - 新增数据源并校验响应：add_invalid_type | add_invalid_port - 新增数据源并校验响应：add_invalid_port | add_sql_xss_name_should_not_500 - 名称包含SQL/XSS字符时至少不能触发服务端异常 | add_duplicate_fixture - 新增重复名称负向用例的前置数据源 | add_duplicate_name_should_fail - 使用相同名称再次新增数据源并校验失败返回 | add_dameng_missing_schema - 新增数据源并校验响应：add_dameng_missing_schema | add_oracle_service_missing_service_name - 新增数据源并校验响应：add_oracle_service_missing_service_name | add_oracle_sid_missing_sid - 新增数据源并校验响应：add_oracle_sid_missing_sid | add_sftp_password_missing_password - 新增数据源并校验响应：add_sftp_password_missing_password | add_sftp_private_key_missing_key - 新增数据源并校验响应：add_sftp_private_key_missing_key | add_api_basic_missing_password - 新增数据源并校验响应：add_api_basic_missing_password | add_api_key_missing_value - 新增数据源并校验响应：add_api_key_missing_value | add_api_missing_test_path - 新增数据源并校验响应：add_api_missing_test_path | test_mysql_invalid_host_timeout - 执行连接测试并校验响应：test_mysql_invalid_host_timeout | test_api_localhost_ssrf_should_not_success - API 测试连接访问 localhost 不应成功 | test_api_metadata_ssrf_should_not_success - API 测试连接访问云元数据地址必须失败 | test_api_invalid_method - 执行连接测试并校验响应：test_api_invalid_method | add_edit_negative_fixture - 新增数据源并校验响应：add_edit_negative_fixture | edit_path_body_id_mismatch_should_fail - 编辑数据源并校验响应：edit_path_body_id_mismatch_should_fail | edit_invalid_connection_should_fail - 编辑数据源并校验响应：edit_invalid_connection_should_fail | edit_not_found_datasource_should_fail - 编辑数据源并校验响应：edit_not_found_datasource_should_fail | test_connection_not_found_id - 执行连接测试并校验响应：test_connection_not_found_id | test_wrong_password_error_no_secret - 执行连接测试并校验响应：test_wrong_password_error_no_secret | add_without_token - 新增数据源并校验响应：add_without_token
+# 原 on_failure: continue 的用例: 数据源管理-数据库类型字段覆盖 | 数据源管理-SFTP认证方式覆盖 | 数据源管理-API认证方式覆盖 | 数据源管理-新增基础必填和枚举负向 | 数据源管理-重复名称新增失败 | 数据源管理-类型条件必填负向 | 数据源管理-测试连接失败和超时 | 数据源管理-编辑异常场景 | 数据源管理-查询筛选和分页边界 | 数据源管理-无效ID详情断开删除失败 | 数据源管理-敏感字段和错误信息不泄露 | 数据源管理-未登录访问失败
+name: data-source-management-api-comprehensive-cases
+description: 由 testkit_bridge_api/cases/data-source-management-api-comprehensive-cases.yaml 自动转换为 smartapi 格式
+tags:
+- smoke
+- datasource
+- mysql
+- lifecycle
+- comprehensive
+- database
+- dameng
+- kingbase
+- oracle
+- sftp
+- auth-mode
+- api
+- add
+- negative
+- required
+- enum
+- duplicate
+- conditional
+- test-connection
+- timeout
+- security
+- edit
+- query
+- boundary
+- invalid-id
+- auth
+test_cases:
+- name: 数据源管理-MYSQL完整生命周期
+  id: data_source_management_mysql_full_lifecycle
+  tags:
+  - smoke
+  - datasource
+  - mysql
+  - lifecycle
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: test_mysql_connection_success - 使用 MYSQL 完整连接参数测试连接成功
+    id: test_mysql_connection_success
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          type: MYSQL
+          name: dsm_comp_mysql_${RUN_ID}
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectTimeout: 5000
+          connectionTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+  - name: add_mysql_datasource - 新增 MYSQL 数据源并提取 ID
+    id: add_mysql_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_mysql_${RUN_ID}
+        type: MYSQL
+        description: 综合接口测试创建的MYSQL数据源
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: mysql_datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: mysql_datasource_name
+      type: jsonpath
+      expression: $.data.name
+    - name: add_mysql_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: gt
+      target: body
+      expression: $.data.id
+      expected: 0
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: dsm_comp_mysql_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: MYSQL
+  - name: get_mysql_detail_after_add - 查询详情并校验创建字段一致且密码不明文返回
+    id: get_mysql_detail_after_add
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_mysql_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${add_mysql_datasource_data_id}
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: dsm_comp_mysql_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: MYSQL
+    - operator: eq
+      target: body
+      expression: $.data.host
+      expected: ${MYSQL_HOST}
+    - operator: eq
+      target: body
+      expression: $.data.username
+      expected: ${MYSQL_USERNAME}
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${MYSQL_PASSWORD}
+      level: warning
+  - name: query_mysql_list_by_name_type_status - GET 列表按名称、类型、连接状态组合筛选
+    id: query_mysql_list_by_name_type_status
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        name: dsm_comp_mysql_${RUN_ID}
+        type: MYSQL
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 1
+    - operator: eq
+      target: body
+      expression: $.data.list[0].name
+      expected: dsm_comp_mysql_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.list[0].type
+      expected: MYSQL
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: CONNECTED
+  - name: query_mysql_page_by_name_type - POST 分页查询并校验 PageInfo 结构
+    id: query_mysql_page_by_name_type
+    request:
+      method: POST
+      url: /api/edb/datasource/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        name: dsm_comp_mysql_${RUN_ID}
+        type: MYSQL
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 1
+    - operator: lte
+      target: body
+      expression: $.data.size
+      expected: 10
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${MYSQL_PASSWORD}
+      level: warning
+  - name: edit_mysql_datasource_success - 编辑名称和描述后校验详情一致
+    id: edit_mysql_datasource_success
+    request:
+      method: POST
+      url: /api/edb/datasource/edit/${add_mysql_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        datasourceId: ${add_mysql_datasource_data_id}
+        name: dsm_comp_mysql_edit_${RUN_ID}
+        type: MYSQL
+        description: 综合接口测试编辑后的MYSQL数据源
+        configJson:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+  - name: get_mysql_detail_after_edit - 编辑后详情字段更新且敏感字段不泄露
+    id: get_mysql_detail_after_edit
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_mysql_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: dsm_comp_mysql_edit_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.description
+      expected: 综合接口测试编辑后的MYSQL数据源
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${MYSQL_PASSWORD}
+      level: warning
+  - name: disconnect_mysql_datasource - 断开已连接数据源并校验断开时间
+    id: disconnect_mysql_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_mysql_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${add_mysql_datasource_data_id}
+    - target: body
+      expression: $.data.disconnectedAt
+      operator: is_not_null
+  - name: get_mysql_detail_after_disconnect - 断开后详情可追踪最近断开时间
+    id: get_mysql_detail_after_disconnect
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_mysql_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${add_mysql_datasource_data_id}
+    - target: body
+      expression: $.data.lastDisconnectedTime
+      operator: is_not_null
+  - name: delete_mysql_datasource - 删除生命周期内创建的数据源
+    id: delete_mysql_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_mysql_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+  - name: query_deleted_mysql_not_returned - 删除后按名称查询不再返回记录
+    id: query_deleted_mysql_not_returned
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        name: dsm_comp_mysql_edit_${RUN_ID}
+        type: MYSQL
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.total
+      expected: 0
+- name: 数据源管理-数据库类型字段覆盖
+  id: data_source_management_database_types_create
+  tags:
+  - datasource
+  - database
+  - dameng
+  - kingbase
+  - oracle
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_dameng_datasource - 达梦数据源需支持 schema 字段
+    id: add_dameng_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_dameng_${RUN_ID}
+        type: DAMENG
+        description: 综合接口测试达梦数据源
+        config:
+          type: DAMENG
+          host: ${DAMENG_HOST}
+          port: ${DAMENG_PORT}
+          database: ${DAMENG_DATABASE}
+          databaseName: ${DAMENG_DATABASE}
+          username: ${DAMENG_USERNAME}
+          password: ${DAMENG_PASSWORD}
+          schema: ${DAMENG_SCHEMA}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: dameng_datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_dameng_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: DAMENG
+      level: warning
+  - name: get_dameng_detail - 查询数据源详情并校验响应：get_dameng_detail
+    id: get_dameng_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_dameng_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: dsm_comp_dameng_${RUN_ID}
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: DAMENG
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${DAMENG_PASSWORD}
+      level: warning
+  - name: disconnect_dameng_datasource_before_delete - 删除前断开数据源连接：delete_dameng_datasource
+    id: disconnect_dameng_datasource_before_delete
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_dameng_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_dameng_datasource - 删除测试数据并校验响应：delete_dameng_datasource
+    id: delete_dameng_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_dameng_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_kingbase_datasource - Kingbase 数据源需支持 schema 字段
+    id: add_kingbase_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_kingbase_${RUN_ID}
+        type: KINGBASE
+        description: 综合接口测试Kingbase数据源
+        config:
+          type: KINGBASE
+          host: ${KINGBASE_HOST}
+          port: ${KINGBASE_PORT}
+          database: ${KINGBASE_DATABASE}
+          databaseName: ${KINGBASE_DATABASE}
+          username: ${KINGBASE_USERNAME}
+          password: ${KINGBASE_PASSWORD}
+          schema: ${KINGBASE_SCHEMA}
+          connectionTimeout: 5000
+          connectTimeout: 5000
+          poolSize: 10
+          connectionParams: {}
+    extract:
+    - name: kingbase_datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_kingbase_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: KINGBASE
+      level: warning
+  - name: disconnect_kingbase_datasource_before_delete - 删除前断开数据源连接：delete_kingbase_datasource
+    id: disconnect_kingbase_datasource_before_delete
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_kingbase_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_kingbase_datasource - 删除测试数据并校验响应：delete_kingbase_datasource
+    id: delete_kingbase_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_kingbase_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_oracle_service_name_datasource - Oracle SERVICE_NAME 连接方式新增成功
+    id: add_oracle_service_name_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_oracle_service_${RUN_ID}
+        type: ORACLE
+        description: 综合接口测试Oracle服务名数据源
+        config:
+          type: ORACLE
+          host: ${ORACLE_HOST}
+          port: ${ORACLE_PORT}
+          username: ${ORACLE_USERNAME}
+          password: ${ORACLE_PASSWORD}
+          connectionType: SERVICE_NAME
+          serviceName: ${ORACLE_SERVICE_NAME}
+          connectionTimeout: 5000
+    extract:
+    - name: oracle_service_datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_oracle_service_name_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: ORACLE
+      level: warning
+  - name: disconnect_oracle_service_name_datasource_before_delete - 删除前断开数据源连接：delete_oracle_service_name_datasource
+    id: disconnect_oracle_service_name_datasource_before_delete
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_oracle_service_name_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_oracle_service_name_datasource - 删除测试数据并校验响应：delete_oracle_service_name_datasource
+    id: delete_oracle_service_name_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_oracle_service_name_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_oracle_sid_datasource - Oracle SID 连接方式新增成功
+    id: add_oracle_sid_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_oracle_sid_${RUN_ID}
+        type: ORACLE
+        description: 综合接口测试Oracle SID数据源
+        config:
+          type: ORACLE
+          host: ${ORACLE_HOST}
+          port: ${ORACLE_PORT}
+          username: ${ORACLE_USERNAME}
+          password: ${ORACLE_PASSWORD}
+          connectionType: SID
+          sid: ${ORACLE_SID}
+          connectionTimeout: 5000
+    extract:
+    - name: oracle_sid_datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_oracle_sid_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: ORACLE
+      level: warning
+  - name: disconnect_oracle_sid_datasource_before_delete - 删除前断开数据源连接：delete_oracle_sid_datasource
+    id: disconnect_oracle_sid_datasource_before_delete
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_oracle_sid_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_oracle_sid_datasource - 删除测试数据并校验响应：delete_oracle_sid_datasource
+    id: delete_oracle_sid_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_oracle_sid_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理-SFTP认证方式覆盖
+  id: data_source_management_sftp_auth_modes
+  tags:
+  - datasource
+  - sftp
+  - auth-mode
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: test_sftp_password_connection - 执行连接测试并校验响应：test_sftp_password_connection
+    id: test_sftp_password_connection
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: SFTP
+        config:
+          type: SFTP
+          name: dsm_comp_sftp_pwd_${RUN_ID}
+          host: ${SFTP_HOST}
+          port: ${SFTP_PORT}
+          username: ${SFTP_USERNAME}
+          password: ${SFTP_PASSWORD}
+          authType: PASSWORD
+          rootPath: ${SFTP_ROOT_PATH}
+          connectTimeout: 60000
+          connectionTimeout: 60000
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_sftp_password_datasource - 新增数据源并校验响应：add_sftp_password_datasource
+    id: add_sftp_password_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_sftp_pwd_${RUN_ID}
+        type: SFTP
+        description: 综合接口测试SFTP密码数据源
+        config:
+          type: SFTP
+          host: ${SFTP_HOST}
+          port: ${SFTP_PORT}
+          username: ${SFTP_USERNAME}
+          password: ${SFTP_PASSWORD}
+          authType: PASSWORD
+          rootPath: ${SFTP_ROOT_PATH}
+          connectionTimeout: 60000
+    extract:
+    - name: sftp_password_datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_sftp_password_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: SFTP
+      level: warning
+  - name: get_sftp_password_detail_no_secret - 查询数据源详情并校验响应：get_sftp_password_detail_no_secret
+    id: get_sftp_password_detail_no_secret
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_sftp_password_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.authType
+      expected: PASSWORD
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${SFTP_PASSWORD}
+      level: warning
+  - name: disconnect_sftp_password_datasource_before_delete - 删除前断开数据源连接：delete_sftp_password_datasource
+    id: disconnect_sftp_password_datasource_before_delete
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_sftp_password_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_sftp_password_datasource - 删除测试数据并校验响应：delete_sftp_password_datasource
+    id: delete_sftp_password_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_sftp_password_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_sftp_private_key_datasource - SFTP 私钥认证新增成功且私钥不明文泄露
+    id: add_sftp_private_key_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_sftp_key_${RUN_ID}
+        type: SFTP
+        description: 综合接口测试SFTP私钥数据源
+        config:
+          type: SFTP
+          host: ${SFTP_HOST}
+          port: ${SFTP_PORT}
+          username: ${SFTP_USERNAME}
+          privateKey: ${SFTP_PRIVATE_KEY}
+          privateKeyPassword: ${SFTP_PRIVATE_KEY_PASSWORD}
+          authType: PRIVATE_KEY
+          rootPath: ${SFTP_ROOT_PATH}
+          connectionTimeout: 60000
+    extract:
+    - name: sftp_key_datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_sftp_private_key_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: SFTP
+      level: warning
+  - name: get_sftp_private_key_detail_no_secret - 查询数据源详情并校验响应：get_sftp_private_key_detail_no_secret
+    id: get_sftp_private_key_detail_no_secret
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_sftp_private_key_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.authType
+      expected: PRIVATE_KEY
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${SFTP_PRIVATE_KEY}
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${SFTP_PRIVATE_KEY_PASSWORD}
+      level: warning
+  - name: disconnect_sftp_private_key_datasource_before_delete - 删除前断开数据源连接：delete_sftp_private_key_datasource
+    id: disconnect_sftp_private_key_datasource_before_delete
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_sftp_private_key_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_sftp_private_key_datasource - 删除测试数据并校验响应：delete_sftp_private_key_datasource
+    id: delete_sftp_private_key_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_sftp_private_key_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理-API认证方式覆盖
+  id: data_source_management_api_auth_modes
+  tags:
+  - datasource
+  - api
+  - auth-mode
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: test_api_none_connection_success - 执行连接测试并校验响应：test_api_none_connection_success
+    id: test_api_none_connection_success
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: API
+        config:
+          type: API
+          name: dsm_comp_api_none_${RUN_ID}
+          protocol: HTTPS
+          host: newips.netnotary.cn
+          domain: newips.netnotary.cn
+          authType: NONE
+          connectTimeout: 30000
+          connectionTimeout: 30000
+          retryCount: 3
+          testConfig:
+            method: GET
+            path: /shimakaze/query/attestation/file
+            queryParams:
+              pageNum: '1'
+              pageSize: '10'
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: add_api_none_datasource - 新增数据源并校验响应：add_api_none_datasource
+    id: add_api_none_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_api_none_${RUN_ID}
+        type: API
+        description: 综合接口测试API NONE数据源
+        config:
+          type: API
+          protocol: HTTPS
+          host: newips.netnotary.cn
+          domain: newips.netnotary.cn
+          authType: NONE
+          connectionTimeout: 30000
+          retryCount: 3
+          testConfig:
+            method: GET
+            path: /shimakaze/query/attestation/file
+            queryParams:
+              pageNum: '1'
+              pageSize: '10'
+    extract:
+    - name: api_none_datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_api_none_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: API
+      level: warning
+  - name: get_api_none_detail - 查询数据源详情并校验响应：get_api_none_detail
+    id: get_api_none_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_api_none_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: dsm_comp_api_none_${RUN_ID}
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: API
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.protocol
+      expected: HTTPS
+      level: warning
+  - name: disconnect_api_none_datasource_before_delete - 删除前断开数据源连接：delete_api_none_datasource
+    id: disconnect_api_none_datasource_before_delete
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_api_none_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_api_none_datasource - 删除测试数据并校验响应：delete_api_none_datasource
+    id: delete_api_none_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_api_none_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_api_basic_datasource - 新增数据源并校验响应：add_api_basic_datasource
+    id: add_api_basic_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_api_basic_${RUN_ID}
+        type: API
+        description: 综合接口测试API BASIC数据源
+        config:
+          type: API
+          protocol: HTTPS
+          host: ${API_BASIC_HOST}
+          authType: BASIC
+          username: ${API_BASIC_USERNAME}
+          password: ${API_BASIC_PASSWORD}
+          testConfig:
+            method: GET
+            path: ${API_BASIC_TEST_PATH}
+    extract:
+    - name: api_basic_datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_api_basic_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: API
+      level: warning
+  - name: get_api_basic_detail_no_secret - 查询数据源详情并校验响应：get_api_basic_detail_no_secret
+    id: get_api_basic_detail_no_secret
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_api_basic_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.authType
+      expected: BASIC
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${API_BASIC_PASSWORD}
+      level: warning
+  - name: disconnect_api_basic_datasource_before_delete - 删除前断开数据源连接：delete_api_basic_datasource
+    id: disconnect_api_basic_datasource_before_delete
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_api_basic_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_api_basic_datasource - 删除测试数据并校验响应：delete_api_basic_datasource
+    id: delete_api_basic_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_api_basic_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_api_key_datasource - 新增数据源并校验响应：add_api_key_datasource
+    id: add_api_key_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_api_key_${RUN_ID}
+        type: API
+        description: 综合接口测试API KEY数据源
+        config:
+          type: API
+          protocol: HTTPS
+          host: ${API_KEY_HOST}
+          authType: API_KEY
+          apiKeyName: ${API_KEY_NAME}
+          apiKeyValue: ${API_KEY_VALUE}
+          testConfig:
+            method: GET
+            path: ${API_KEY_TEST_PATH}
+    extract:
+    - name: api_key_datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_api_key_datasource_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.type
+      expected: API
+      level: warning
+  - name: get_api_key_detail_no_secret - 查询数据源详情并校验响应：get_api_key_detail_no_secret
+    id: get_api_key_detail_no_secret
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_api_key_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.authType
+      expected: API_KEY
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${API_KEY_VALUE}
+      level: warning
+  - name: disconnect_api_key_datasource_before_delete - 删除前断开数据源连接：delete_api_key_datasource
+    id: disconnect_api_key_datasource_before_delete
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_api_key_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_api_key_datasource - 删除测试数据并校验响应：delete_api_key_datasource
+    id: delete_api_key_datasource
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_api_key_datasource_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理-新增基础必填和枚举负向
+  id: data_source_management_add_required_fields_negative
+  tags:
+  - datasource
+  - add
+  - negative
+  - required
+  - enum
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_missing_name - 新增数据源并校验响应：add_missing_name
+    id: add_missing_name
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        description: 缺少名称负向用例
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_missing_type - 新增数据源并校验响应：add_missing_type
+    id: add_missing_type
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_missing_type_${RUN_ID}
+        description: 缺少类型负向用例
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_missing_config - 新增数据源并校验响应：add_missing_config
+    id: add_missing_config
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_missing_config_${RUN_ID}
+        type: MYSQL
+        description: 缺少config负向用例
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_invalid_type - 新增数据源并校验响应：add_invalid_type
+    id: add_invalid_type
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_invalid_type_${RUN_ID}
+        type: MYSQL_INVALID
+        description: 非法类型负向用例
+        config:
+          type: MYSQL_INVALID
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_invalid_port - 新增数据源并校验响应：add_invalid_port
+    id: add_invalid_port
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_invalid_port_${RUN_ID}
+        type: MYSQL
+        description: 非法端口负向用例
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: 65536
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_sql_xss_name_should_not_500 - 名称包含SQL/XSS字符时至少不能触发服务端异常
+    id: add_sql_xss_name_should_not_500
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_'or'1'='1_<script>${RUN_ID}
+        type: MYSQL
+        description: <script>alert(1)</script>
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 500
+      level: warning
+- name: 数据源管理-重复名称新增失败
+  id: data_source_management_duplicate_name_negative
+  tags:
+  - datasource
+  - add
+  - duplicate
+  - negative
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_duplicate_fixture - 新增重复名称负向用例的前置数据源
+    id: add_duplicate_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_duplicate_${RUN_ID}
+        type: MYSQL
+        description: 重复名称前置数据
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          poolSize: 10
+    extract:
+    - name: duplicate_fixture_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_duplicate_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: add_duplicate_name_should_fail - 使用相同名称再次新增数据源并校验失败返回
+    id: add_duplicate_name_should_fail
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_duplicate_${RUN_ID}
+        type: MYSQL
+        description: 重复名称负向数据
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          poolSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 500
+      level: warning
+    - operator: contains
+      target: body
+      expression: $.message
+      expected: 数据源名称已存在
+      level: warning
+  - name: disconnect_duplicate_fixture_before_delete - 删除前断开数据源连接：delete_duplicate_fixture
+    id: disconnect_duplicate_fixture_before_delete
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/${add_duplicate_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_duplicate_fixture - 删除重复名称负向用例的前置数据源
+    id: delete_duplicate_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_duplicate_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理-类型条件必填负向
+  id: data_source_management_type_conditional_required_negative
+  tags:
+  - datasource
+  - negative
+  - required
+  - conditional
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_dameng_missing_schema - 新增数据源并校验响应：add_dameng_missing_schema
+    id: add_dameng_missing_schema
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_dameng_no_schema_${RUN_ID}
+        type: DAMENG
+        description: 达梦缺少schema负向
+        config:
+          type: DAMENG
+          host: ${DAMENG_HOST}
+          port: ${DAMENG_PORT}
+          database: ${DAMENG_DATABASE}
+          username: ${DAMENG_USERNAME}
+          password: ${DAMENG_PASSWORD}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_oracle_service_missing_service_name - 新增数据源并校验响应：add_oracle_service_missing_service_name
+    id: add_oracle_service_missing_service_name
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_oracle_no_service_${RUN_ID}
+        type: ORACLE
+        description: Oracle服务名缺失负向
+        config:
+          type: ORACLE
+          host: ${ORACLE_HOST}
+          port: ${ORACLE_PORT}
+          username: ${ORACLE_USERNAME}
+          password: ${ORACLE_PASSWORD}
+          connectionType: SERVICE_NAME
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_oracle_sid_missing_sid - 新增数据源并校验响应：add_oracle_sid_missing_sid
+    id: add_oracle_sid_missing_sid
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_oracle_no_sid_${RUN_ID}
+        type: ORACLE
+        description: Oracle SID缺失负向
+        config:
+          type: ORACLE
+          host: ${ORACLE_HOST}
+          port: ${ORACLE_PORT}
+          username: ${ORACLE_USERNAME}
+          password: ${ORACLE_PASSWORD}
+          connectionType: SID
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_sftp_password_missing_password - 新增数据源并校验响应：add_sftp_password_missing_password
+    id: add_sftp_password_missing_password
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_sftp_no_pwd_${RUN_ID}
+        type: SFTP
+        description: SFTP密码认证缺密码负向
+        config:
+          type: SFTP
+          host: ${SFTP_HOST}
+          port: ${SFTP_PORT}
+          username: ${SFTP_USERNAME}
+          authType: PASSWORD
+          rootPath: ${SFTP_ROOT_PATH}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_sftp_private_key_missing_key - 新增数据源并校验响应：add_sftp_private_key_missing_key
+    id: add_sftp_private_key_missing_key
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_sftp_no_key_${RUN_ID}
+        type: SFTP
+        description: SFTP私钥认证缺私钥负向
+        config:
+          type: SFTP
+          host: ${SFTP_HOST}
+          port: ${SFTP_PORT}
+          username: ${SFTP_USERNAME}
+          authType: PRIVATE_KEY
+          rootPath: ${SFTP_ROOT_PATH}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_api_basic_missing_password - 新增数据源并校验响应：add_api_basic_missing_password
+    id: add_api_basic_missing_password
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_api_basic_no_pwd_${RUN_ID}
+        type: API
+        description: API BASIC缺密码负向
+        config:
+          type: API
+          protocol: HTTPS
+          host: ${API_BASIC_HOST}
+          authType: BASIC
+          username: ${API_BASIC_USERNAME}
+          testConfig:
+            method: GET
+            path: ${API_BASIC_TEST_PATH}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_api_key_missing_value - 新增数据源并校验响应：add_api_key_missing_value
+    id: add_api_key_missing_value
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_api_key_no_value_${RUN_ID}
+        type: API
+        description: API KEY缺值负向
+        config:
+          type: API
+          protocol: HTTPS
+          host: ${API_KEY_HOST}
+          authType: API_KEY
+          apiKeyName: ${API_KEY_NAME}
+          testConfig:
+            method: GET
+            path: ${API_KEY_TEST_PATH}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_api_missing_test_path - 新增数据源并校验响应：add_api_missing_test_path
+    id: add_api_missing_test_path
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_api_no_path_${RUN_ID}
+        type: API
+        description: API缺测试路径负向
+        config:
+          type: API
+          protocol: HTTPS
+          host: newips.netnotary.cn
+          authType: NONE
+          testConfig:
+            method: GET
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理-测试连接失败和超时
+  id: data_source_management_connection_failure_and_timeout
+  tags:
+  - datasource
+  - test-connection
+  - negative
+  - timeout
+  - security
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: test_mysql_invalid_host_timeout - 执行连接测试并校验响应：test_mysql_invalid_host_timeout
+    id: test_mysql_invalid_host_timeout
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      timeout: 10
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          type: MYSQL
+          host: 192.0.2.1
+          port: 3306
+          database: demo_db
+          databaseName: demo_db
+          username: root
+          password: wrong_password_secret_value
+          connectTimeout: 1000
+          connectionTimeout: 1000
+          poolSize: 1
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.message
+      expected: wrong_password_secret_value
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.message
+      expected: Exception
+      level: warning
+  - name: test_api_localhost_ssrf_should_not_success - API 测试连接访问 localhost 不应成功
+    id: test_api_localhost_ssrf_should_not_success
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      timeout: 10
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: API
+        config:
+          type: API
+          protocol: HTTP
+          host: 127.0.0.1
+          authType: NONE
+          connectTimeout: 1000
+          connectionTimeout: 1000
+          testConfig:
+            method: GET
+            path: /
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: test_api_metadata_ssrf_should_not_success - API 测试连接访问云元数据地址必须失败
+    id: test_api_metadata_ssrf_should_not_success
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      timeout: 90
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: API
+        config:
+          type: API
+          protocol: HTTP
+          host: 169.254.169.254
+          authType: NONE
+          connectTimeout: 1000
+          connectionTimeout: 1000
+          testConfig:
+            method: GET
+            path: /latest/meta-data/
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: test_api_invalid_method - 执行连接测试并校验响应：test_api_invalid_method
+    id: test_api_invalid_method
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: API
+        config:
+          type: API
+          protocol: HTTPS
+          host: newips.netnotary.cn
+          authType: NONE
+          testConfig:
+            method: PATCH_INVALID
+            path: /shimakaze/query/attestation/file
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理-编辑异常场景
+  id: data_source_management_edit_negative
+  tags:
+  - datasource
+  - edit
+  - negative
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: add_edit_negative_fixture - 新增数据源并校验响应：add_edit_negative_fixture
+    id: add_edit_negative_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        name: dsm_comp_edit_neg_before_${RUN_ID}
+        type: MYSQL
+        description: 编辑负向前置数据源
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+          connectionTimeout: 5000
+          poolSize: 10
+    extract:
+    - name: edit_negative_datasource_id
+      type: jsonpath
+      expression: $.data.id
+    - name: add_edit_negative_fixture_data_id
+      type: jsonpath
+      expression: $.data.id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: edit_path_body_id_mismatch_should_fail - 编辑数据源并校验响应：edit_path_body_id_mismatch_should_fail
+    id: edit_path_body_id_mismatch_should_fail
+    request:
+      method: POST
+      url: /api/edb/datasource/edit/${add_edit_negative_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        datasourceId: 999999999
+        name: dsm_comp_edit_neg_mismatch_${RUN_ID}
+        type: MYSQL
+        description: 路径和体内ID不一致
+        configJson:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: edit_invalid_connection_should_fail - 编辑数据源并校验响应：edit_invalid_connection_should_fail
+    id: edit_invalid_connection_should_fail
+    request:
+      method: POST
+      url: /api/edb/datasource/edit/${add_edit_negative_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        datasourceId: ${add_edit_negative_fixture_data_id}
+        name: dsm_comp_edit_neg_after_${RUN_ID}
+        type: MYSQL
+        description: 不应落库的编辑内容
+        configJson:
+          type: MYSQL
+          host: 192.0.2.1
+          port: 3306
+          database: demo_db
+          username: root
+          password: wrong_password_secret_value
+          connectTimeout: 1000
+          connectionTimeout: 1000
+          poolSize: 1
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.message
+      expected: wrong_password_secret_value
+      level: warning
+  - name: get_detail_after_failed_edit_not_partial_updated - 查询数据源详情并校验响应：get_detail_after_failed_edit_not_partial_updated
+    id: get_detail_after_failed_edit_not_partial_updated
+    request:
+      method: GET
+      url: /api/edb/datasource/${add_edit_negative_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      decrypt_response_data: true
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.name
+      expected: dsm_comp_edit_neg_before_${RUN_ID}
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.data.name
+      expected: dsm_comp_edit_neg_after_${RUN_ID}
+      level: warning
+  - name: delete_edit_negative_fixture - 删除测试数据并校验响应：delete_edit_negative_fixture
+    id: delete_edit_negative_fixture
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/${add_edit_negative_fixture_data_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: edit_not_found_datasource_should_fail - 编辑数据源并校验响应：edit_not_found_datasource_should_fail
+    id: edit_not_found_datasource_should_fail
+    request:
+      method: POST
+      url: /api/edb/datasource/edit/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        datasourceId: 999999999
+        name: dsm_comp_edit_not_found_${RUN_ID}
+        type: MYSQL
+        description: 编辑不存在数据源
+        configJson:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理-查询筛选和分页边界
+  id: data_source_management_query_boundary
+  tags:
+  - datasource
+  - query
+  - boundary
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: get_list_empty_result - 查询数据源详情并校验响应：get_list_empty_result
+    id: get_list_empty_result
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        name: dsm_comp_not_exists_${RUN_ID}
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+  - name: get_list_invalid_type_should_not_500 - 查询数据源详情并校验响应：get_list_invalid_type_should_not_500
+    id: get_list_invalid_type_should_not_500
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL_INVALID
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 500
+      level: warning
+  - name: get_list_sql_injection_name_should_not_500 - 查询数据源详情并校验响应：get_list_sql_injection_name_should_not_500
+    id: get_list_sql_injection_name_should_not_500
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        name: ''' or ''1''=''1 --'
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 500
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+      level: warning
+  - name: post_page_default - 执行步骤并校验响应：post_page_default
+    id: post_page_default
+    request:
+      method: POST
+      url: /api/edb/datasource/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body: {}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - target: body
+      expression: $.data.list
+      operator: is_not_null
+    - operator: gte
+      target: body
+      expression: $.data.total
+      expected: 0
+      level: warning
+  - name: post_page_invalid_page_size_should_not_500 - 执行步骤并校验响应：post_page_invalid_page_size_should_not_500
+    id: post_page_invalid_page_size_should_not_500
+    request:
+      method: POST
+      url: /api/edb/datasource/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: -1
+        pageSize: 100000
+        type: MYSQL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 500
+      level: warning
+- name: 数据源管理-无效ID详情断开删除失败
+  id: data_source_management_invalid_id_negative
+  tags:
+  - datasource
+  - invalid-id
+  - negative
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: get_not_found_detail - 查询数据源详情并校验响应：get_not_found_detail
+    id: get_not_found_detail
+    request:
+      method: GET
+      url: /api/edb/datasource/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: disconnect_not_found - 断开数据源连接并校验响应：disconnect_not_found
+    id: disconnect_not_found
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_not_found - 删除测试数据并校验响应：delete_not_found
+    id: delete_not_found
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/999999999
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.data
+      expected: false
+      level: warning
+  - name: test_connection_not_found_id - 执行连接测试并校验响应：test_connection_not_found_id
+    id: test_connection_not_found_id
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          id: 999999999
+          type: MYSQL
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+- name: 数据源管理-敏感字段和错误信息不泄露
+  id: data_source_management_security_response_no_secret
+  tags:
+  - datasource
+  - security
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: test_wrong_password_error_no_secret - 执行连接测试并校验响应：test_wrong_password_error_no_secret
+    id: test_wrong_password_error_no_secret
+    request:
+      method: POST
+      url: /api/edb/datasource/test
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      encrypt_body: true
+      body:
+        type: MYSQL
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          databaseName: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: dsm_comp_wrong_password_secret
+          connectTimeout: 1000
+          connectionTimeout: 1000
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.message
+      expected: dsm_comp_wrong_password_secret
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.message
+      expected: Exception
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.message
+      expected: SQLException
+      level: warning
+  - name: query_page_no_plaintext_secrets - 查询数据源列表并校验响应：query_page_no_plaintext_secrets
+    id: query_page_no_plaintext_secrets
+    request:
+      method: POST
+      url: /api/edb/datasource/page
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${MYSQL_PASSWORD}
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${SFTP_PASSWORD}
+      level: warning
+    - operator: not_contains
+      target: body
+      expression: $.data
+      expected: ${API_KEY_VALUE}
+      level: warning
+- name: 数据源管理-未登录访问失败
+  id: data_source_management_without_token_negative
+  tags:
+  - datasource
+  - auth
+  - negative
+  - comprehensive
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: get_list_without_token - 查询数据源详情并校验响应：get_list_without_token
+    id: get_list_without_token
+    request:
+      method: GET
+      url: /api/edb/datasource
+      params:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: post_page_without_token - 执行步骤并校验响应：post_page_without_token
+    id: post_page_without_token
+    request:
+      method: POST
+      url: /api/edb/datasource/page
+      body:
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: add_without_token - 新增数据源并校验响应：add_without_token
+    id: add_without_token
+    request:
+      method: POST
+      url: /api/edb/datasource/add
+      encrypt_body: true
+      body:
+        name: dsm_comp_without_token_${RUN_ID}
+        type: MYSQL
+        config:
+          type: MYSQL
+          host: ${MYSQL_HOST}
+          port: ${MYSQL_PORT}
+          database: ${MYSQL_DATABASE}
+          username: ${MYSQL_USERNAME}
+          password: ${MYSQL_PASSWORD}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: get_detail_without_token - 查询数据源详情并校验响应：get_detail_without_token
+    id: get_detail_without_token
+    request:
+      method: GET
+      url: /api/edb/datasource/1
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: disconnect_without_token - 断开数据源连接并校验响应：disconnect_without_token
+    id: disconnect_without_token
+    request:
+      method: POST
+      url: /api/edb/datasource/disconnect/1
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning
+  - name: delete_without_token - 删除测试数据并校验响应：delete_without_token
+    id: delete_without_token
+    request:
+      method: POST
+      url: /api/edb/datasource/delete/1
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+      level: warning
+    - operator: ne
+      target: body
+      expression: $.code
+      expected: 200
+      level: warning

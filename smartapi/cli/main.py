@@ -17,6 +17,14 @@ from rich.table import Table
 from rich.panel import Panel
 from rich.syntax import Syntax
 
+# Windows 控制台默认 GBK 编码，强制 UTF-8 并兜底替换，
+# 避免 rich/loguru 输出 ▶ ✅ 等字符时报 UnicodeEncodeError
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, OSError):
+        pass
+
 console = Console()
 
 
@@ -43,14 +51,23 @@ def cli():
 @click.option("--workers", "-w", default=1, type=int, help="并发执行数")
 @click.option("--report", "-r", default="html", type=click.Choice(["html", "allure", "json"]), help="报告格式")
 @click.option("--output", "-o", default="reports", help="报告输出目录")
-def run(path, env, tags, base_url, timeout, workers, report, output):
+@click.option("--quiet", "-q", is_flag=True, default=False, help="减少 pytest 控制台输出")
+@click.option("--print-response", is_flag=True, default=False, help="执行时打印每个步骤的接口返回内容")
+@click.option(
+    "--log-level",
+    default=None,
+    type=click.Choice(["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"], case_sensitive=False),
+    help="SmartAPI 内部日志级别",
+)
+def run(path, env, tags, base_url, timeout, workers, report, output, quiet, print_response, log_level):
     """执行测试用例
 
     PATH: 测试用例文件或目录 (默认: testcases)
     """
     import subprocess
+    import os
 
-    pytest_args = [sys.executable, "-m", "pytest", path, "-v"]
+    pytest_args = [sys.executable, "-m", "pytest", path, "-q" if quiet else "-v"]
 
     if base_url:
         pytest_args.extend(["--smartapi-base-url", base_url])
@@ -62,6 +79,8 @@ def run(path, env, tags, base_url, timeout, workers, report, output):
         pytest_args.extend(["--smartapi-timeout", str(timeout)])
     if workers > 1:
         pytest_args.extend(["-n", str(workers)])
+    if print_response:
+        pytest_args.append("--smartapi-print-response")
 
     # 报告
     output_path = Path(output)
@@ -72,6 +91,12 @@ def run(path, env, tags, base_url, timeout, workers, report, output):
     elif report == "allure":
         pytest_args.extend(["--alluredir", str(output_path / "allure-results")])
 
+    run_env = os.environ.copy()
+    run_env["SMARTAPI_LOG_LEVEL"] = (log_level or ("ERROR" if report == "allure" else "WARNING")).upper()
+    # 保证 pytest 子进程输出 UTF-8，避免 Windows 下中文/特殊字符乱码
+    run_env["PYTHONIOENCODING"] = "utf-8"
+    run_env.setdefault("PYTHONUTF8", "1")
+
     console.print(f"[bold green]▶ 开始执行测试...[/]")
     console.print(f"  用例路径: {path}")
     console.print(f"  基础URL: {base_url or '(未设置)'}")
@@ -79,8 +104,86 @@ def run(path, env, tags, base_url, timeout, workers, report, output):
     console.print(f"  标签: {tags or '(全部)'}")
     console.print()
 
-    result = subprocess.run(pytest_args)
+    result = subprocess.run(pytest_args, env=run_env)
     sys.exit(result.returncode)
+
+
+@cli.command("load-test")
+@click.argument("path")
+@click.option("--env", "-e", default=None, help="环境名称 (environments/ 下的 yaml 文件名，不含扩展名)")
+@click.option("--base-url", "-b", default=None, help="覆盖基础 URL")
+@click.option("--concurrency", "-c", default=10, type=int, help="并发用户数")
+@click.option("--duration", "-d", default=None, type=float, help="压测持续秒数")
+@click.option("--requests", "-n", default=None, type=int, help="总请求数")
+@click.option("--rps", default=None, type=float, help="全局每秒请求数上限")
+@click.option("--ramp-up", default=0.0, type=float, help="渐变秒数（从 0 逐渐增至满并发）")
+@click.option("--timeout", default=30.0, type=float, help="单请求超时(秒)")
+@click.option("--output", "-o", default="reports", type=click.Path(), help="报告输出目录")
+@click.option("--json-only", "json_only", is_flag=True, default=False, help="仅输出 JSON 结果摘要")
+def load_test(path, env, base_url, concurrency, duration, requests, rps, ramp_up, timeout, output, json_only):
+    """执行接口压测
+
+    PATH: 用例文件路径（支持单用例或测试集，测试集默认压测第一个用例）
+
+    示例:
+
+        smartapi load-test testcases/demo.yaml -e dev -c 20 -d 60 --rps 100
+    """
+    from smartapi.core.load_test import LoadTestConfig, run_load_test, save_load_test_report
+
+    if duration is None and requests is None:
+        raise click.UsageError("--duration 与 --requests 至少指定一个")
+
+    config = LoadTestConfig(
+        case_file=path,
+        environment=env,
+        base_url=base_url,
+        concurrency=concurrency,
+        duration=duration,
+        total_requests=requests,
+        rps=rps,
+        ramp_up=ramp_up,
+        timeout=timeout,
+    )
+
+    console.print("[bold green]>>> 启动压测...[/]")
+    console.print(
+        f"  用例: {path} | 并发: {concurrency} | 时长: {duration or '-'}s | "
+        f"总数: {requests or '-'} | RPS: {rps or '不限'} | ramp-up: {ramp_up}s"
+    )
+
+    result = run_load_test(config)
+
+    if json_only:
+        console.print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+        return
+
+    s = result.summary()
+    table = Table(title="压测结果")
+    table.add_column("指标", style="cyan")
+    table.add_column("值", style="bold")
+    table.add_row("总请求数", str(s["total_requests"]))
+    table.add_row("成功 / 失败", f"{s['success_count']} / {s['failed_count']}")
+    table.add_row("成功率", f"{s['success_rate']}%")
+    table.add_row("QPS", str(s["qps"]))
+    table.add_row("平均延迟", f"{s['latency']['avg']} ms")
+    table.add_row("中位数延迟", f"{s['latency']['median']} ms")
+    table.add_row("P95 延迟", f"{s['latency']['p95']} ms")
+    table.add_row("P99 延迟", f"{s['latency']['p99']} ms")
+    table.add_row("最小 / 最大延迟", f"{s['latency']['min']} / {s['latency']['max']} ms")
+    table.add_row("压测时长", f"{s['duration']} s")
+    console.print(table)
+
+    dist = result.status_code_dist()
+    code_table = Table(title="状态码分布")
+    code_table.add_column("状态码")
+    code_table.add_column("次数")
+    for code, count in dist.items():
+        code_table.add_row(str(code), str(count))
+    console.print(code_table)
+
+    out_dir = save_load_test_report(result, Path(output))
+    console.print(f"[bold green]OK 压测报告已保存: {out_dir}[/]")
 
 
 @cli.command()

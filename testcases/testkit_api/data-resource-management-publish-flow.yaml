@@ -1,0 +1,458 @@
+# 由 testkit_bridge_api/cases/data-resource-management-publish-flow.yaml 自动转换为 smartapi 格式
+# 转换规则说明：
+#   1) ${ENV.X} / ${vars.X} 变量引用已转换为 ${X}；运行时需通过 --smartapi-env 环境文件或系统环境变量提供
+#   2) 系统启用身份验证器后不再调用登录接口：已移除「获取验证码 + 管理员登录」setup 步骤，token 从 environments/tokens.yaml 读取（${ADMIN_TOKEN}=管理端 / ${ADMIN_TOKEN}=用户端）
+#   3) testkit 的 encrypt_json: true（整请求体加密）smartapi 暂不支持，已移除
+#   4) on_failure: continue 用例的断言已映射为 level: warning（失败不中断，记录警告）
+# 需要的环境变量: DATA_RESOURCE_CONTACT, DATA_RESOURCE_CONTACT_MOBILE, DATA_RESOURCE_HOLDER_IDENTIFIER, DATA_RESOURCE_HOLDER_NAME, DATA_RESOURCE_INDUSTRY_NAME, MYSQL_TABLE_NAME, RUN_ID
+name: data-resource-management-publish-flow
+description: 由 testkit_bridge_api/cases/data-resource-management-publish-flow.yaml 自动转换为 smartapi 格式
+tags:
+- smoke
+- data-resource
+- mysql
+- register
+- publish
+- flow
+test_cases:
+- name: 数据资源管理完整流程-新建登记并提交上架申请成功
+  id: data_resource_create_register_publish_apply_success
+  tags:
+  - smoke
+  - data-resource
+  - mysql
+  - register
+  - publish
+  - flow
+  base_url: https://test-data-bridge.dq.shuqinkeji.cn
+  steps:
+  - name: query_connected_mysql_datasource - 查询启用状态的 MySQL 数据源，作为数据资源创建的数据源来源
+    id: query_connected_mysql_datasource
+    request:
+      method: GET
+      url: /api/edb/datasource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      params:
+        type: MYSQL
+        status: CONNECTED
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: datasource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: datasource_name
+      type: jsonpath
+      expression: $.data.list[0].name
+    - name: query_connected_mysql_datasource_data_list_0_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: query_connected_mysql_datasource_data_list_0_name
+      type: jsonpath
+      expression: $.data.list[0].name
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].status
+      expected: CONNECTED
+  - name: query_table_fields - 查询目标 MySQL 表字段，后续将字段结构转换为数据资源定义
+    id: query_table_fields
+    request:
+      method: POST
+      url: /api/edb/data/resource/table/fields
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        datasourceId: ${query_connected_mysql_datasource_data_list_0_id}
+        resourceType: MYSQL
+        tableName: ${MYSQL_TABLE_NAME}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data[0].columnName
+      operator: is_not_null
+    - target: body
+      expression: $.data[0].columnType
+      operator: is_not_null
+    - target: body
+      expression: $.data[1].columnName
+      operator: is_not_null
+    - target: body
+      expression: $.data[2].columnName
+      operator: is_not_null
+    extract:
+    - name: query_table_fields_data_0_columnName
+      type: jsonpath
+      expression: $.data[0].columnName
+    - name: query_table_fields_data_0_columnType
+      type: jsonpath
+      expression: $.data[0].columnType
+    - name: query_table_fields_data_0_description
+      type: jsonpath
+      expression: $.data[0].description
+    - name: query_table_fields_data_0_nullable
+      type: jsonpath
+      expression: $.data[0].nullable
+    - name: query_table_fields_data_0_primaryKey
+      type: jsonpath
+      expression: $.data[0].primaryKey
+    - name: query_table_fields_data_1_columnName
+      type: jsonpath
+      expression: $.data[1].columnName
+    - name: query_table_fields_data_1_columnType
+      type: jsonpath
+      expression: $.data[1].columnType
+    - name: query_table_fields_data_1_description
+      type: jsonpath
+      expression: $.data[1].description
+    - name: query_table_fields_data_1_nullable
+      type: jsonpath
+      expression: $.data[1].nullable
+    - name: query_table_fields_data_1_primaryKey
+      type: jsonpath
+      expression: $.data[1].primaryKey
+    - name: query_table_fields_data_2_columnName
+      type: jsonpath
+      expression: $.data[2].columnName
+    - name: query_table_fields_data_2_columnType
+      type: jsonpath
+      expression: $.data[2].columnType
+    - name: query_table_fields_data_2_description
+      type: jsonpath
+      expression: $.data[2].description
+    - name: query_table_fields_data_2_nullable
+      type: jsonpath
+      expression: $.data[2].nullable
+    - name: query_table_fields_data_2_primaryKey
+      type: jsonpath
+      expression: $.data[2].primaryKey
+  - name: verify_resource_name_available - 校验自动化资源名称未被占用，确保新建资源使用唯一名称
+    id: verify_resource_name_available
+    request:
+      method: POST
+      url: /api/edb/data/resource/verify/resourceName
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: data_resource_auto_case_${RUN_ID}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data
+      expected: false
+  - name: add_data_resource - 新建数据资源，提交数据源、表名和字段结构定义
+    id: add_data_resource
+    request:
+      method: POST
+      url: /api/edb/data/resource/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: data_resource_auto_case_${RUN_ID}
+        resourceType: MYSQL
+        description: 接口自动化创建的数据资源
+        datasourceId: ${query_connected_mysql_datasource_data_list_0_id}
+        datasourceName: ${query_connected_mysql_datasource_data_list_0_name}
+        tableName: ${MYSQL_TABLE_NAME}
+        dataResourceItems:
+        - fieldIndex: 1
+          fieldName: ${query_table_fields_data_0_columnName}
+          fieldType: ${query_table_fields_data_0_columnType}
+          description: ${query_table_fields_data_0_description}
+          nullable: ${query_table_fields_data_0_nullable}
+          primaryKey: ${query_table_fields_data_0_primaryKey}
+          parameterType: 0
+          sampleValue: ''
+        - fieldIndex: 2
+          fieldName: ${query_table_fields_data_1_columnName}
+          fieldType: ${query_table_fields_data_1_columnType}
+          description: ${query_table_fields_data_1_description}
+          nullable: ${query_table_fields_data_1_nullable}
+          primaryKey: ${query_table_fields_data_1_primaryKey}
+          parameterType: 0
+          sampleValue: ''
+        - fieldIndex: 3
+          fieldName: ${query_table_fields_data_2_columnName}
+          fieldType: ${query_table_fields_data_2_columnType}
+          description: ${query_table_fields_data_2_description}
+          nullable: ${query_table_fields_data_2_nullable}
+          primaryKey: ${query_table_fields_data_2_primaryKey}
+          parameterType: 0
+          sampleValue: ''
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.id
+      operator: is_not_null
+  - name: query_created_resource - 新增接口返回资源 ID，按资源名查询资源列表并提取新资源 ID
+    id: query_created_resource
+    request:
+      method: POST
+      url: /api/edb/data/resource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: data_resource_auto_case_${RUN_ID}
+        resourceType: MYSQL
+        pageNum: 1
+        pageSize: 10
+    extract:
+    - name: data_resource_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    - name: query_created_resource_data_list_0_id
+      type: jsonpath
+      expression: $.data.list[0].id
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].resourceName
+      expected: data_resource_auto_case_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.list[0].resourceType
+      expected: MYSQL
+    - operator: eq
+      target: body
+      expression: $.data.list[0].registrationStatus
+      expected: 0
+    - operator: eq
+      target: body
+      expression: $.data.list[0].listingStatus
+      expected: 0
+  - name: get_resource_detail_before_register - 查询新建资源详情，确认登记状态为未登记且上架状态为未上架
+    id: get_resource_detail_before_register
+    request:
+      method: GET
+      url: /api/edb/data/resource/info/${query_created_resource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.id
+      expected: ${query_created_resource_data_list_0_id}
+    - operator: eq
+      target: body
+      expression: $.data.resourceName
+      expected: data_resource_auto_case_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.resourceType
+      expected: MYSQL
+    - operator: eq
+      target: body
+      expression: $.data.tableName
+      expected: ${MYSQL_TABLE_NAME}
+    - operator: eq
+      target: body
+      expression: $.data.registrationStatus
+      expected: 0
+    - operator: eq
+      target: body
+      expression: $.data.listingStatus
+      expected: 0
+  - name: get_admin_info_for_register - 获取当前登录用户信息，用于登记前确认登录态和组织信息可用
+    id: get_admin_info_for_register
+    request:
+      method: GET
+      url: /api/admin/getInfo
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data
+      operator: is_not_null
+  - name: register_data_resource - 提交数据资源登记信息，验证登记操作成功
+    id: register_data_resource
+    request:
+      method: POST
+      url: /api/edb/data/resource/register/add
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        dataResourceId: ${query_created_resource_data_list_0_id}
+        industryName: ${DATA_RESOURCE_INDUSTRY_NAME}
+        resourceFormat: 1
+        deliveryMethods:
+        - FEDERATED_LEARNING
+        resourceSummary: 接口自动化登记数据资源
+        holderName: ${DATA_RESOURCE_HOLDER_NAME}
+        holderIdentifier: ${DATA_RESOURCE_HOLDER_IDENTIFIER}
+        contact: ${DATA_RESOURCE_CONTACT}
+        contactMobile: ${DATA_RESOURCE_CONTACT_MOBILE}
+        dataSource: 1
+        privacyProtection: 1
+        version: '1.0'
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data
+      expected: true
+  - name: get_resource_register_detail - 查询登记详情，确认登记状态已变为已登记
+    id: get_resource_register_detail
+    request:
+      method: GET
+      url: /api/edb/data/resource/register/${query_created_resource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.resourceName
+      expected: data_resource_auto_case_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.registerStatus
+      expected: 1
+  - name: get_resource_detail_after_register - 查询资源详情，分别确认登记状态为已登记、上架状态仍为未上架
+    id: get_resource_detail_after_register
+    request:
+      method: GET
+      url: /api/edb/data/resource/info/${query_created_resource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data.registrationStatus
+      expected: 1
+    - operator: eq
+      target: body
+      expression: $.data.listingStatus
+      expected: 0
+  - name: apply_publish_resource - 对已登记资源提交上架申请
+    id: apply_publish_resource
+    request:
+      method: GET
+      url: /api/edb/data/resource/publish/apply/${query_created_resource_data_list_0_id}
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.data
+      expected: true
+  - name: query_resource_after_publish_apply - 查询资源列表，确认登记状态保持已登记且上架状态变为上架审核中
+    id: query_resource_after_publish_apply
+    request:
+      method: POST
+      url: /api/edb/data/resource
+      headers:
+        Authorization: ${ADMIN_TOKEN}
+      body:
+        resourceName: data_resource_auto_case_${RUN_ID}
+        resourceType: MYSQL
+        registrationStatus: 1
+        listingStatus: 1
+        pageNum: 1
+        pageSize: 10
+    asserts:
+    - operator: eq
+      target: status_code
+      expected: 200
+    - operator: eq
+      target: body
+      expression: $.code
+      expected: 200
+    - target: body
+      expression: $.data.list[0].id
+      operator: is_not_null
+    - operator: eq
+      target: body
+      expression: $.data.list[0].id
+      expected: ${query_created_resource_data_list_0_id}
+    - operator: eq
+      target: body
+      expression: $.data.list[0].resourceName
+      expected: data_resource_auto_case_${RUN_ID}
+    - operator: eq
+      target: body
+      expression: $.data.list[0].registrationStatus
+      expected: 1
+    - operator: eq
+      target: body
+      expression: $.data.list[0].listingStatus
+      expected: 1
